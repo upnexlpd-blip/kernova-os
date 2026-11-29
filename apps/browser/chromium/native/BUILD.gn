@@ -1,0 +1,51 @@
+# Copyright 2026 KERNOVA OS contributors. SPDX-License-Identifier: MIT
+
+assert(is_linux)
+
+source_set("kernova") {
+  public = [ "kernova_ui.h" ]
+  sources = [
+    "kernova_resources.h",
+    "kernova_ui.cc",
+  ]
+  public_deps = [
+    "//base",
+    "//chrome/browser/ui/webui/top_chrome",
+    "//content/public/browser",
+  ]
+  deps = [
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/search_engines",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/tabs:tab_strip_model_observer",
+    "//chrome/common",
+    "//components/search_engines",
+    "//components/url_formatter",
+    "//content/public/common",
+    "//net",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+    "//ui/base",
+    "//url",
+  ]
+}
+
+source_set("toolbar") {
+  public = [ "kernova_toolbar.h" ]
+  sources = [ "kernova_toolbar.cc" ]
+  deps = [
+    ":kernova",
+    "//base",
+    "//chrome/app:generated_resources",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/side_panel",
+    "//chrome/browser/ui/views/side_panel",
+    "//chrome/browser/ui/webui/top_chrome",
+    "//skia",
+    "//ui/base",
+    "//ui/base:types",
+    "//ui/views",
+    "//url",
+  ]
+}

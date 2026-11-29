@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+app=/opt/kernova-chromium
+export CHROME_DESKTOP=kernova-chromium.desktop
+export CHROME_DEVEL_SANDBOX="$app/chrome-sandbox"
+exec "$app/chrome" "$@"

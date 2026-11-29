@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=KERNOVA Browser (Chromium)
+Comment=Browse the web with an optional local Ollama sidebar
+GenericName=Web Browser
+Exec=kernova-chromium %U
+Terminal=false
+Type=Application
+Icon=kernova-chromium
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
