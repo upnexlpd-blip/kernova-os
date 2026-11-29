@@ -402,12 +402,12 @@ async function registerUiProtocol() {
   protocol.handle('kernova',async request=>{
     const url=new URL(request.url);
     const pathname=decodeURIComponent(url.pathname);
-    if(url.hostname!=='app'||request.method!=='GET'||url.search||!/\.(?:html|css|js|svg|png)$/.test(pathname))return new Response('Not found',{status:404});
+    if(url.hostname!=='app'||request.method!=='GET'||url.search||!/\.(?:html|css|js|svg|png|jpg)$/.test(pathname))return new Response('Not found',{status:404});
     const file=path.resolve(UI_ROOT,'.'+pathname);
     if(!file.startsWith(UI_ROOT+path.sep))return new Response('Not found',{status:404});
     try {
       const content=await fs.readFile(file);
-      const type={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'}[path.extname(file)];
+      const type={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'}[path.extname(file)];
       return new Response(content,{headers:{'Content-Type':type,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"}});
     }catch{return new Response('Not found',{status:404});}
   });

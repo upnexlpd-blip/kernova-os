@@ -5,7 +5,7 @@ A desktop developer preview with real Chromium-backed browser tabs and an option
 ## Everyday browsing
 
 - The tab strip shares the top row with the native Windows controls. The New Tab page has a centered search field and shortcuts.
-- Select **Change background** in the lower-right corner of New Tab. Space, Nature and City are animated artwork rendered by the browser. Choose **Default** for the standard background. Animation can be paused and follows the system's reduced-motion preference.
+- Select **Change background** in the lower-right corner of New Tab. Space, Nature and City are real photographs stored in the app, with a slow pan and zoom. [Photo credits](ui/assets/wallpapers/CREDITS.md) are included. Choose **Default** for the standard background. Animation can be paused and follows the system's reduced-motion preference.
 - Enter a web address or ordinary search in the address bar. Search opens Google, or DuckDuckGo if selected in Settings, inside a KERNOVA tab. It never invokes an AI model.
 - Supported links requesting a new window open in KERNOVA. Foreground links select the new tab. Background links leave the current tab and its focus in place.
 - The browser supports independent tabs, Back, Forward, Reload, local bookmarks, local history, and download save dialogs.
@@ -99,11 +99,11 @@ npm run check
 npm run test:native
 ```
 
-The 16 unit tests cover navigation, persistence and Ollama transport. The native suite uses a disposable profile and a loopback website in a real Electron window. Set `KERNOVA_TEST_OFFLINE_OLLAMA=1` to simulate a failed model lookup, or use `KERNOVA_TEST_LIVE_OLLAMA=1` and optionally `KERNOVA_TEST_OLLAMA_MODEL` to run real inference against an installed local model.
+The 17 unit tests cover navigation, persistence and Ollama transport. The native suite uses a disposable profile and a loopback website in a real Electron window. Set `KERNOVA_TEST_OFFLINE_OLLAMA=1` to simulate a failed model lookup, or use `KERNOVA_TEST_LIVE_OLLAMA=1` and optionally `KERNOVA_TEST_OLLAMA_MODEL` to run real inference against an installed local model.
 
 Version 0.1.1 was tested on Windows 11 Pro x64 with Electron 45.5.0 and sandboxing enabled. Tests covered tab and window close cancellation, POST/referrer/opener behavior, native view bounds, history navigation, focus, bookmarks, stored settings, downloads and denied device permissions. The portable package was launched on Windows. An ordinary banner click, a middle click, Ctrl+Enter, the unsaved-changes dialog and the native Save and Cancel download controls were exercised in that package.
 
-The installed `qwen2.5-coder:7b` model streamed through the native sidebar. Stop, browsing during inference, a missing-model response and internal answer-source opening were observed. The 90-second deadline was verified by stalling delivery after the first bytes from the real Ollama connection. The search test checked both engine destinations and counted zero chat requests across searches, navigation and capture. See [CODEX_HANDOFF.md](../CODEX_HANDOFF.md) for test boundaries and remaining checks.
+The installed `qwen2.5-coder:7b` model streamed through the native sidebar. Stop, browsing during inference, a missing-model response and internal answer-source opening were observed. The 90-second deadline was verified by stalling delivery after the first bytes from the real Ollama connection. The search test checked both engine destinations and counted zero chat requests across searches, navigation and capture. The [Linux workflow](../../.github/workflows/browser-linux.yml) runs tests with a sandboxed Electron window in a hosted Ubuntu 24.04 VM and launches the installed Debian package as an unprivileged desktop user.
 
 ## Official technical references
 

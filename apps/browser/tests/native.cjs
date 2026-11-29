@@ -107,26 +107,33 @@ async function run() {
   await until(async () => (await state()).tabs.length === 1, 'initial tab');
   assert.equal((await state()).panelOpen, false);
   await shellClick('#choose-wallpaper');
-  await shellClick('#wallpaper-picker [data-wallpaper="nature"]');
-  await until(() => exec("document.querySelector('#home-view').dataset.wallpaper === 'nature' && document.querySelector('#home-wallpaper').width > 300"), 'live New Tab backdrop');
-  const wallpaperPixels = () => exec(`(() => {
-    const canvas = document.querySelector('#home-wallpaper');
-    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    let hash = 0;
-    for (let index = 0; index < pixels.length; index += 76) hash = Math.imul(31, hash) + pixels[index] | 0;
-    return hash;
-  })()`);
-  const firstFrame = await wallpaperPixels();
-  await until(async () => (await wallpaperPixels()) !== firstFrame, 'wallpaper motion');
+  for (const scene of ['space', 'city', 'nature']) {
+    await shellClick(`#wallpaper-picker [data-wallpaper="${scene}"]`);
+    await until(() => exec(`document.querySelector('#home-view').dataset.wallpaper === "${scene}"`), `${scene} selection`);
+    const source = await exec(`(async () => {
+      const photo = document.querySelector('.wallpaper-photo');
+      const css = getComputedStyle(photo).backgroundImage;
+      const image = new Image();
+      image.src = css.slice(5, -2);
+      await image.decode();
+      return { path: new URL(image.src).pathname, width: image.naturalWidth, boxWidth: photo.clientWidth };
+    })()`);
+    assert.equal(source.path, `/assets/wallpapers/${scene}.jpg`);
+    assert.ok(source.width >= 1920 && source.boxWidth > 300);
+  }
+  const wallpaperFrame = () => exec("getComputedStyle(document.querySelector('.wallpaper-photo')).transform");
+  const firstFrame = await wallpaperFrame();
+  await until(async () => (await wallpaperFrame()) !== firstFrame, 'photograph motion');
   await shellClick('#wallpaper-motion');
-  await until(() => exec("document.querySelector('#home-view').dataset.animateWallpaper === 'false'"), 'animation preference applied');
-  const pausedFrame = await wallpaperPixels();
+  await until(() => exec("document.querySelector('.wallpaper-photo').getAnimations()[0]?.playState === 'paused'"), 'wallpaper paused');
+  await delay(50);
+  const pausedFrame = await wallpaperFrame();
   await delay(150);
-  assert.equal(await wallpaperPixels(), pausedFrame);
+  assert.equal(await wallpaperFrame(), pausedFrame);
   assert.equal((await command('setWallpaper', { wallpaper: 'file:///secret' })).ok, false);
   await exec("document.querySelector('#wallpaper-motion').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))");
   assert.equal(await exec("document.querySelector('#wallpaper-picker').hidden && document.activeElement.id === 'choose-wallpaper'"), true);
-  console.log('PASS native wallpaper picker, live frames, motion pause and restricted settings');
+  console.log('PASS native wallpaper picker, local photo decoding, motion pause and restricted settings');
   if (process.platform === 'win32') {
     await until(() => exec(`(() => {
       const overlay = navigator.windowControlsOverlay;

@@ -136,7 +136,24 @@ button, select { touch-action: manipulation; }
 .page-slot { width: 100%; height: 100%; }
 .home-view, .page-error, .bridge-error { position: absolute; inset: 0; background: var(--canvas); }
 .home-view { overflow: auto; overscroll-behavior: contain; background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 58%), var(--canvas); }
-#home-wallpaper { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#home-wallpaper { display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.wallpaper-photo, #home-wallpaper::after { position: absolute; inset: 0; }
+.wallpaper-photo {
+  background: var(--wallpaper-image) var(--wallpaper-position, center) / cover no-repeat;
+  animation: wallpaper-drift 28s ease-in-out infinite alternate;
+}
+#home-wallpaper::after {
+  content: "";
+  background: radial-gradient(ellipse at 50% 35%, #050b16a6, #050b161f 72%), linear-gradient(0deg, #050b1666, transparent 28%);
+}
+@keyframes wallpaper-drift {
+  from { transform: scale(1.025); }
+  to { transform: translate(-1%, 1%) scale(1.12); }
+}
+.home-view[data-animate-wallpaper="false"] .wallpaper-photo { animation-play-state: paused; }
+[data-wallpaper="space"] { --wallpaper-image: url("assets/wallpapers/space.jpg"); }
+[data-wallpaper="nature"] { --wallpaper-image: url("assets/wallpapers/nature.jpg"); --wallpaper-position: center 46%; }
+[data-wallpaper="city"] { --wallpaper-image: url("assets/wallpapers/city.jpg"); --wallpaper-position: center 62%; }
 .home-view:not([data-wallpaper="default"])[data-wallpaper] {
   --text: #f3faf7;
   --muted: #d2e1dd;
@@ -168,9 +185,7 @@ button, select { touch-action: manipulation; }
 .wallpaper-options button:hover { background: var(--surface-hover); }
 .wallpaper-options button[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .wallpaper-swatch { display: block; height: 30px; border: 1px solid #ffffff40; border-radius: 5px; background: linear-gradient(140deg, #bac7be, #44544f); }
-[data-wallpaper="space"] > .wallpaper-swatch { background: radial-gradient(circle at 61% 45%, #c5aff7 16%, transparent 19%), linear-gradient(135deg, #111832, #514477); }
-[data-wallpaper="nature"] > .wallpaper-swatch { background: radial-gradient(circle at 68% 29%, #ffe3ac 10%, transparent 13%), linear-gradient(160deg, #d5896c, #629e9d 55%, #2c6858 57%); }
-[data-wallpaper="city"] > .wallpaper-swatch { background: linear-gradient(110deg, #414171b3, #da8eac80), repeating-linear-gradient(90deg, #171d37 0 7px, #444969 7px 10px); }
+[data-wallpaper]:not([data-wallpaper="default"]) > .wallpaper-swatch { background: var(--wallpaper-image) var(--wallpaper-position, center) / cover no-repeat; }
 .wallpaper-motion { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; cursor: pointer; }
 .wallpaper-motion input { margin: 0; accent-color: var(--accent); }
 .home-inner { width: min(100% - 64px, 620px); padding: clamp(64px, 18vh, 205px) 0 40px; margin: 0 auto; }
