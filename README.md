@@ -10,6 +10,10 @@ Write the image to a spare USB drive of 4 GB or larger in disk-image mode. Writi
 
 Start with the [quick start guide](START_HERE.md). See the [project status](STATUS.md) and [verification matrix](docs/verification.md) for release evidence.
 
+## KERNOVA Browser for Linux
+
+The [KERNOVA Browser developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4) is a separate amd64 application package for Debian 13 and KERNOVA OS. The 0.1.4 update adds live New Tab backgrounds and a **Change background** button in the lower-right corner. [Source and installation guide](apps/browser/README.md)
+
 ## First build
 
 Extract the supplied source archive onto ext4 in a dedicated Debian 13 amd64 VM. As your ordinary build account, install the builder dependencies, check the environment, run the source tests and build the foundation image.

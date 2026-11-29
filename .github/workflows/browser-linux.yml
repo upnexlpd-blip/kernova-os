@@ -48,6 +48,7 @@ jobs:
           test "$(stat -c '%u:%g:%a' /opt/kernova-browser/chrome-sandbox)" = '0:0:4755'
       - name: Exercise sandboxed Chromium on a virtual display
         run: |
+          node node_modules/electron/install.js
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
           dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -euc '
