@@ -1,0 +1,83 @@
+name: Validate 0.1.35 installed-system upgrade
+on:
+  push:
+    branches: [qa/upgrade-0.1.35]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test on Debian 13
+        shell: bash
+        run: |
+          docker run --rm -v "$PWD:/source" -w /source debian:trixie bash -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y --no-install-recommends build-essential fakeroot debhelper dh-sequence-python3 librsvg2-bin desktop-file-utils python3-pyside6.qtwidgets python3-cryptography qt6-svg-plugins python3-dbus python3-gi gir1.2-glib-2.0 python3-libtorrent nodejs shellcheck reprepro gnupg gpgv ca-certificates xvfb xauth
+            install -d -o "$1" -g "$2" /tmp/builder
+            install -d -m0700 -o "$1" -g "$2" /tmp/builder/gnupg
+            as_builder=(setpriv --reuid "$1" --regid "$2" --clear-groups env HOME=/tmp/builder GNUPGHOME=/tmp/builder/gnupg)
+            "${as_builder[@]}" python3 scripts/check-source
+            "${as_builder[@]}" python3 scripts/build-packages artifacts/debs
+            node tests/window_tools.js
+            dpkg-deb -x artifacts/debs/kernova-branding_*_all.deb /tmp/artwork
+            dpkg-deb -x artifacts/debs/kernova-welcome_*_all.deb /tmp/artwork
+            python3 tests/check_packaged_artwork.py /tmp/artwork
+
+            install -m644 packages/defaults/kernova.sources /etc/apt/sources.list.d/kernova.sources
+            apt-get update --error-on=any
+            mapfile -t packages < config/profiles/preview.list.chroot
+            previous=()
+            for package in "${packages[@]}"; do previous+=("$package=0.1.33"); done
+            apt-get -y --no-install-recommends install "${previous[@]}"
+            test ! -f /usr/share/xsessions/cinnamon.desktop
+            test -f /usr/share/wayland-sessions/plasma.desktop
+            useradd --create-home kernova-existing
+            printf "[KDE]\nLookAndFeelPackage=org.kde.breeze.desktop\n" > /home/kernova-existing/.config/kdeglobals
+            chown kernova-existing:kernova-existing /home/kernova-existing/.config/kdeglobals
+            sha256sum /home/kernova-existing/.config/kdeglobals /usr/lib/os-release > /tmp/preserve.sha256
+
+            "${as_builder[@]}" gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Kernova CI <testing@kernova.invalid>" ed25519 sign 1d
+            signer=$("${as_builder[@]}" gpg --list-keys --with-colons | awk -F: "/^fpr:/ {print \$10; exit}")
+            "${as_builder[@]}" python3 scripts/build-update-repo artifacts/debs /tmp/builder/archive "$signer"
+            install -m644 /tmp/builder/archive/kernova-archive-key.asc /usr/share/keyrings/kernova-ci.asc
+            printf "deb [signed-by=/usr/share/keyrings/kernova-ci.asc] file:/tmp/builder/archive kernova-trixie main\n" > /etc/apt/sources.list.d/kernova-ci.list
+            apt-get update --error-on=any
+            apt-cache policy kernova-desktop cinnamon-core
+            mkdir -p /run/dbus
+            dbus-daemon --system --fork --nopidfile
+            pkcon -p get-updates | tee /tmp/kernova-updates.log
+            grep -F "kernova-desktop-0.1.35" /tmp/kernova-updates.log
+            pkcon -p -y update
+            for package in "${packages[@]}"; do
+              test "$(dpkg-query -W -f="\${Version}" "$package")" = 0.1.35
+            done
+            test -f /usr/share/xsessions/cinnamon.desktop
+            test -f /usr/share/wayland-sessions/plasma.desktop
+            test -f /usr/share/plasma/plasmoids/org.kernova.modes/metadata.json
+            test -f /usr/share/applications/kernova-appearance.desktop
+            test "$(dpkg-query -W -f="\${db:Status-Status}" kde-config-sddm)" = installed
+            test -z "$(dpkg --audit)"
+            sha256sum -c /tmp/preserve.sha256
+            for theme in /usr/share/sddm/themes/kernova-*; do
+              test -f "$theme/metadata.desktop" || continue
+              set +e
+              QT_QUICK_BACKEND=software timeout 8 xvfb-run -a sddm-greeter-qt6 --test-mode --theme "$theme" >/tmp/greeter-test.log 2>&1
+              result=$?
+              set -e
+              cat /tmp/greeter-test.log
+              test "$result" = 124
+              ! grep -Eq "failed to load component|is not installed|Type .* unavailable" /tmp/greeter-test.log
+            done
+          ' bash "$(id -u)" "$(id -g)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-debs
+          path: artifacts/debs/*.deb
+          compression-level: 0
+          if-no-files-found: error
