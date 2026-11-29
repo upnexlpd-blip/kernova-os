@@ -48,5 +48,7 @@ usernames and the SDDM suspend request using a test backend.
 The local evidence is in `build/login-theme-qa` in `greeter-qt.log`,
 `package-staging.log` and `theme-previews.jpg`. The Windows source run and
 its baseline recorded the same desktop-startup and OBS-path test failures.
-Debian package installation, PAM authentication and system suspend remain
-pending on an installed Debian 13 guest.
+The Debian 13 upgrade test installed all five themes from the signed test
+repository and loaded each with `sddm-greeter-qt6 --test-mode` under Xvfb.
+PAM authentication and system suspend remain pending on an installed guest.
+[Debian upgrade test](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46272578236)

@@ -1,5 +1,14 @@
 # KERNOVA OS development preview
 
+## KERNOVA 0.1.35 installed-system update
+
+The signed Discover update includes the Cinnamon session, KERNOVA Appearance,
+the KERNOVA Modes Plasma widget and five SDDM login themes. In a Debian 13
+container, PackageKit installed all seven 0.1.35 packages over the public
+0.1.33 packages, added Cinnamon alongside Plasma and preserved the test
+account's KDE settings and Debian identity. The five SDDM themes loaded in
+greeter test mode. [Upgrade test](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46272578236) · [Package checksums](packages/releases/0.1.35.sha256) · [Update instructions](docs/github-updates.md)
+
 ## KERNOVA AI 0.1.29 local package
 
 KERNOVA AI adds local Ollama chat, system diagnostics and reviewed project edits to the desktop menu. Models are optional downloads. See the [installation and catalog guide](docs/kernova-ai.md) and [verification record](docs/evidence/kernova-ai-0.1.29/verification.md).
