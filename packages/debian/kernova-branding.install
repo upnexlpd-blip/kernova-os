@@ -25,3 +25,6 @@ branding/KernovaLunarDawn usr/share/wallpapers
 branding/KernovaJupiterStorm usr/share/wallpapers
 branding/KernovaSaturnRings usr/share/wallpapers
 branding/KernovaNewYork usr/share/wallpapers
+branding/cinnamon/themes/KERNOVA-* usr/share/themes
+branding/cinnamon/previews branding/cinnamon/themes.json usr/share/kernova/appearance
+apps/integration/kernova-appearance.desktop usr/share/applications

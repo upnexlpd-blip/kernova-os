@@ -77,6 +77,11 @@ ACTIONS = {
 }
 
 
+if any(part.lower() in {"cinnamon", "x-cinnamon"}
+       for part in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")):
+    ACTIONS["appearance_settings"] = Action(("/usr/bin/kernova-appearance",), "kernova-branding")
+
+
 def read_text(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8", errors="replace")

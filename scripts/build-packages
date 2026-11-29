@@ -46,7 +46,7 @@ def main():
                     "apps/integration/kernova-welcome", "apps/integration/kernova-get-apps",
                     "apps/integration/kernova-app-catalog.sh", "apps/integration/kernova-update-source",
                     "apps/integration/kernova-windows", "apps/integration/kernova-ai",
-                    "apps/ai/*.py", "apps/ai/catalog.json", "apps/ai/locales/*.json",
+                    "apps/appearance/themes.py", "apps/ai/*.py", "apps/ai/catalog.json", "apps/ai/locales/*.json",
                     "apps/integration/kernova-weather", "apps/integration/kernova-weather-panel", "apps/integration/kernova-crypto", "apps/adaptive/*.py", "apps/crypto/*.py", "apps/crypto/icons/*",
                     "apps/torrent/kernova-torrent", "apps/torrent/transfers.py", "apps/torrent/queue_state.py",
                     "apps/integration/*.desktop", "apps/integration/kernova-pro-backup.service",

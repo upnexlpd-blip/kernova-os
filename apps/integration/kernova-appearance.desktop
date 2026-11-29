@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=KERNOVA Appearance
+Name[mk]=KERNOVA Изглед
+GenericName=Desktop theme chooser
+Comment=Preview, apply and restore Cinnamon desktop themes
+Exec=kernova-appearance
+Icon=kernova-logo
+Terminal=false
+Categories=Settings;DesktopSettings;
+OnlyShowIn=X-Cinnamon;
+Keywords=theme;panel;wallpaper;appearance;

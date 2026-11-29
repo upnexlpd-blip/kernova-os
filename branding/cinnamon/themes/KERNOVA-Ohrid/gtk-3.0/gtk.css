@@ -1,0 +1,70 @@
+/* KERNOVA Ohrid — GTK 3 */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+@define-color theme_bg_color #f3faf9;
+@define-color theme_fg_color #193939;
+@define-color theme_base_color #ffffff;
+@define-color theme_text_color #193939;
+@define-color theme_selected_bg_color #006d6b;
+@define-color theme_selected_fg_color #ffffff;
+@define-color theme_unfocused_bg_color #f3faf9;
+@define-color theme_unfocused_fg_color #526b68;
+@define-color theme_unfocused_base_color #ffffff;
+@define-color theme_unfocused_text_color #526b68;
+@define-color theme_unfocused_selected_bg_color #deefec;
+@define-color theme_unfocused_selected_fg_color #193939;
+@define-color borders #b5ceca;
+@define-color unfocused_borders #b5ceca;
+@define-color warning_color #8b4e08;
+@define-color error_color #a73831;
+@define-color success_color #27643e;
+window, dialog, .background { background-color: #f3faf9; color: #193939; }
+window:backdrop { color: #526b68; }
+decoration { border-radius: 9px 9px 0 0; }
+headerbar, .titlebar, toolbar { background-image: none; background-color: #deefec; color: #193939; border-color: #b5ceca; text-shadow: none; box-shadow: none; }
+headerbar:backdrop, .titlebar:backdrop { background-color: #deefec; color: #526b68; }
+headerbar .title { font-weight: bold; }
+.view, textview text, treeview.view, list, flowbox, entry, spinbutton, iconview { background-color: #ffffff; color: #193939; }
+.sidebar, .sidebar .view, placessidebar list, .navigation-sidebar { background-color: #deefec; color: #193939; }
+label:disabled, .dim-label { color: #526b68; }
+button, entry, spinbutton, combobox button { border-radius: 9px; border: 1px solid #b5ceca; box-shadow: none; background-image: none; text-shadow: none; }
+button { padding: 7px 11px; background-color: #ffffff; color: #193939; }
+button:hover, row:hover, modelbutton:hover, menuitem:hover { background-color: #a9d0cd; color: #193939; }
+button:active, button:checked, button.suggested-action, row:selected, .view:selected, selection, modelbutton:selected, menuitem:selected { background-image: none; background-color: #006d6b; border-color: #006d6b; color: #ffffff; text-shadow: none; }
+button.suggested-action:hover { background-color: #1f7f7d; color: #ffffff; }
+button:disabled { background-color: #deefec; color: #526b68; }
+button.destructive-action { background-image: none; background-color: #a73831; color: #ffffff; }
+button:focus, entry:focus { border-color: #006d6b; }
+*:focus { outline-color: #006d6b; }
+entry { padding: 7px; caret-color: #006d6b; }
+menu, popover, .menu { background-color: #ffffff; color: #193939; border-color: #b5ceca; }
+notebook > header { background-color: #deefec; color: #193939; border-color: #b5ceca; }
+notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px #006d6b; color: #193939; }
+scale highlight, progressbar progress, switch:checked, check:checked, radio:checked { background-image: none; background-color: #006d6b; border-color: #006d6b; color: #ffffff; }
+switch slider { background-image: none; background-color: #ffffff; border-color: #b5ceca; }
+separator { background-color: #b5ceca; }
+.kernova-title { font-size: 25px; font-weight: bold; }
+.kernova-subtitle { color: #526b68; }
+.kernova-mark { color: #006d6b; font-weight: bold; }
+
+/* Window frame, native window controls and component states */
+decoration { border-radius: 9px; box-shadow: 0 0 0 1px #5ba9a2, 0 7px 18px alpha(black,0.32); }
+headerbar, .titlebar { background-color: #174e50; border-bottom: 2px solid #84d4c8; color: #f0faf7; border-top-left-radius: 9px; border-top-right-radius: 9px; }
+headerbar .title, .titlebar .title { color: #f0faf7; }
+button, combobox button { border-radius: 10px; background-color: #d8eeeb; }
+button.suggested-action { background-color: #006d6b; color: #ffffff; }
+button:active, button:checked { background-color: #006d6b; color: #ffffff; box-shadow: inset 0 2px alpha(black,0.18); }
+window.maximized decoration, window.tiled decoration, window.maximized headerbar, window.tiled headerbar { border-radius: 0; }
+
+button.titlebutton, button.titlebutton:hover, button.titlebutton:active, button.titlebutton:backdrop {
+  min-width: 30px; min-height: 24px; padding: 0; margin: 0 1px;
+  border: 0; background-color: transparent; box-shadow: none;
+  background-position: center; background-repeat: no-repeat; background-size: 30px 24px;
+}
+button.titlebutton.minimize image, button.titlebutton.maximize image, button.titlebutton.close image { opacity: 0; }
+button.titlebutton.minimize { background-image: url("controls/minimize.svg"); }
+button.titlebutton.maximize { background-image: url("controls/maximize.svg"); }
+button.titlebutton.close { background-image: url("controls/close.svg"); }
+window.maximized button.titlebutton.maximize { background-image: url("controls/restore.svg"); }
+button.titlebutton:hover { background-color: alpha(#f0faf7,0.16); }
+button.titlebutton:active { background-color: alpha(#f0faf7,0.31); }
+headerbar button.titlebutton:not(.appmenu), .titlebar button.titlebutton:not(.appmenu) { border-radius: 8px; min-width: 30px; min-height: 24px; padding: 0; margin: 0 1px; }

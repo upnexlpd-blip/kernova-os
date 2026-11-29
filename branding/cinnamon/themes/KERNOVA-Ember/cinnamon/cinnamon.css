@@ -1,0 +1,40 @@
+@import url("/usr/share/cinnamon/theme/cinnamon.css");
+
+/* KERNOVA Ember */
+#panel, .panel-top, .panel-bottom, .panel-left, .panel-right {
+  background-color: #181412;
+  color: #fae6d7;
+  font-family: sans-serif;
+}
+.applet-label, .applet-icon, .applet-box { color: #fae6d7; }
+.applet-box:hover, .applet-box:checked, .grouped-window-list-item-box:hover {
+  background-color: #3a3430; border-radius: 4px; color: #fae6d7;
+}
+.grouped-window-list-item-box:focus, .window-list-item-box:focus {
+  background-color: #3a3430; border-bottom: 2px solid #ff995c; border-radius: 4px;
+}
+.popup-menu-content, .menu, .menu-background, .popup-combo-menu, .calendar, .notification, #notification {
+  background-color: #1e1a18; color: #f6eae2; border: 1px solid #5f4a3e; border-radius: 7px;
+}
+.popup-menu-item, .menu-application-button, .menu-category-button { color: #f6eae2; }
+.popup-menu-item:active, .popup-menu-item:focus, .menu-application-button-selected, .menu-category-button-selected {
+  background-color: #ff995c; color: #30180b; border-radius: 4px;
+}
+.menu-application-button-selected .menu-application-button-label, .menu-category-button-selected .menu-category-button-label { color: #30180b; }
+.menu-search-entry { background-color: #39302b; color: #f6eae2; border: 1px solid #5f4a3e; border-radius: 4px; }
+.menu-search-entry:focus { border-color: #ff995c; }
+.calendar-day-base { color: #f6eae2; }
+.calendar-today, .calendar-day-base:selected { background-color: #ff995c; color: #30180b; border-radius: 4px; }
+.tooltip { background-color: #181412; color: #fae6d7; border-radius: 4px; padding: 5px 9px; }
+
+/* Bottom panel, application and task buttons */
+#panel { background-color: #181412; color: #fae6d7; }
+.panel-bottom { border-top: 3px solid #cf814e; }
+.grouped-window-list-item-box, .grouped-window-list-item-box:active, .window-list-item-box { background-color: #432d22; color: #fae6d7; border: 1px solid #ad714b; border-radius: 3px; border-bottom-width: 3px; margin: 3px 2px; padding: 0 5px; }
+.grouped-window-list-item-box:hover, .window-list-item-box:hover, .applet-box:hover { background-color: #ad714b; color: #fae6d7; border-radius: 3px; }
+.grouped-window-list-item-box:focus, .window-list-item-box:focus { background-color: #b8653d; color: #190f0a; border: 1px solid #ffba84; border-radius: 3px; border-top: 3px solid #ffba84; }
+.grouped-window-list-item-box:focus .grouped-window-list-item-label, .window-list-item-box:focus .window-list-item-label { color: #190f0a; }
+.applet-box:checked { background-color: #b8653d; color: #190f0a; border: 1px solid #ffba84; border-radius: 3px; border-top: 3px solid #ffba84; }
+.popup-menu-item:hover, .popup-menu-item:active { background-color: #ff995c; color: #30180b; border-radius: 3px; }
+
+.applet-box:checked .applet-label, .applet-box:checked .applet-icon { color: #190f0a; }

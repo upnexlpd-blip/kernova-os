@@ -1,0 +1,70 @@
+/* KERNOVA Ember — GTK 3 */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+@define-color theme_bg_color #282321;
+@define-color theme_fg_color #f6eae2;
+@define-color theme_base_color #1e1a18;
+@define-color theme_text_color #f6eae2;
+@define-color theme_selected_bg_color #ff995c;
+@define-color theme_selected_fg_color #30180b;
+@define-color theme_unfocused_bg_color #282321;
+@define-color theme_unfocused_fg_color #c9b4a6;
+@define-color theme_unfocused_base_color #1e1a18;
+@define-color theme_unfocused_text_color #c9b4a6;
+@define-color theme_unfocused_selected_bg_color #39302b;
+@define-color theme_unfocused_selected_fg_color #f6eae2;
+@define-color borders #5f4a3e;
+@define-color unfocused_borders #5f4a3e;
+@define-color warning_color #ffd38a;
+@define-color error_color #ffb3ab;
+@define-color success_color #9ad8ac;
+window, dialog, .background { background-color: #282321; color: #f6eae2; }
+window:backdrop { color: #c9b4a6; }
+decoration { border-radius: 4px 4px 0 0; }
+headerbar, .titlebar, toolbar { background-image: none; background-color: #39302b; color: #f6eae2; border-color: #5f4a3e; text-shadow: none; box-shadow: none; }
+headerbar:backdrop, .titlebar:backdrop { background-color: #39302b; color: #c9b4a6; }
+headerbar .title { font-weight: bold; }
+.view, textview text, treeview.view, list, flowbox, entry, spinbutton, iconview { background-color: #1e1a18; color: #f6eae2; }
+.sidebar, .sidebar .view, placessidebar list, .navigation-sidebar { background-color: #39302b; color: #f6eae2; }
+label:disabled, .dim-label { color: #c9b4a6; }
+button, entry, spinbutton, combobox button { border-radius: 4px; border: 1px solid #5f4a3e; box-shadow: none; background-image: none; text-shadow: none; }
+button { padding: 6px 10px; background-color: #1e1a18; color: #f6eae2; }
+button:hover, row:hover, modelbutton:hover, menuitem:hover { background-color: #694937; color: #f6eae2; }
+button:active, button:checked, button.suggested-action, row:selected, .view:selected, selection, modelbutton:selected, menuitem:selected { background-image: none; background-color: #ff995c; border-color: #ff995c; color: #30180b; text-shadow: none; }
+button.suggested-action:hover { background-color: #e68a52; color: #30180b; }
+button:disabled { background-color: #39302b; color: #c9b4a6; }
+button.destructive-action { background-image: none; background-color: #ffb3ab; color: #341819; }
+button:focus, entry:focus { border-color: #ff995c; }
+*:focus { outline-color: #ff995c; }
+entry { padding: 6px; caret-color: #ff995c; }
+menu, popover, .menu { background-color: #1e1a18; color: #f6eae2; border-color: #5f4a3e; }
+notebook > header { background-color: #39302b; color: #f6eae2; border-color: #5f4a3e; }
+notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px #ff995c; color: #f6eae2; }
+scale highlight, progressbar progress, switch:checked, check:checked, radio:checked { background-image: none; background-color: #ff995c; border-color: #ff995c; color: #30180b; }
+switch slider { background-image: none; background-color: #1e1a18; border-color: #5f4a3e; }
+separator { background-color: #5f4a3e; }
+.kernova-title { font-size: 25px; font-weight: bold; }
+.kernova-subtitle { color: #c9b4a6; }
+.kernova-mark { color: #ff995c; font-weight: bold; }
+
+/* Window frame, native window controls and component states */
+decoration { border-radius: 4px; box-shadow: 0 0 0 1px #ad714b, 0 7px 18px alpha(black,0.32); }
+headerbar, .titlebar { background-image: linear-gradient(to bottom, #45342c, #251c18); border-bottom: 3px solid #c87946; color: #ffdfcb; border-top-left-radius: 4px; border-top-right-radius: 4px; }
+headerbar .title, .titlebar .title { color: #ffdfcb; }
+button, combobox button { border-radius: 4px; border-bottom-width: 3px; box-shadow: inset 0 1px alpha(white,0.12); }
+button.suggested-action { background-color: #ff995c; color: #30180b; }
+button:active, button:checked { background-color: #ff995c; color: #30180b; box-shadow: inset 0 2px alpha(black,0.18); }
+window.maximized decoration, window.tiled decoration, window.maximized headerbar, window.tiled headerbar { border-radius: 0; }
+
+button.titlebutton, button.titlebutton:hover, button.titlebutton:active, button.titlebutton:backdrop {
+  min-width: 30px; min-height: 24px; padding: 0; margin: 0 1px;
+  border: 0; background-color: transparent; box-shadow: none;
+  background-position: center; background-repeat: no-repeat; background-size: 30px 24px;
+}
+button.titlebutton.minimize image, button.titlebutton.maximize image, button.titlebutton.close image { opacity: 0; }
+button.titlebutton.minimize { background-image: url("controls/minimize.svg"); }
+button.titlebutton.maximize { background-image: url("controls/maximize.svg"); }
+button.titlebutton.close { background-image: url("controls/close.svg"); }
+window.maximized button.titlebutton.maximize { background-image: url("controls/restore.svg"); }
+button.titlebutton:hover { background-color: alpha(#ffdfcb,0.16); }
+button.titlebutton:active { background-color: alpha(#ffdfcb,0.31); }
+headerbar button.titlebutton:not(.appmenu), .titlebar button.titlebutton:not(.appmenu) { border-radius: 3px; min-width: 30px; min-height: 24px; padding: 0; margin: 0 1px; }

@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 Package: kernova-branding
 Architecture: all
 Section: kde
-Depends: ${misc:Depends}, hicolor-icon-theme, breeze, kf6-breeze-icon-theme, plasma-workspace-data
+Depends: ${misc:Depends}, python3-gi, gir1.2-gtk-3.0, hicolor-icon-theme, breeze, kf6-breeze-icon-theme, plasma-workspace-data
 Description: KERNOVA identity, Plasma color scheme and Parallax wallpaper
  Installs the KERNOVA product information, original mark and wallpaper, and
  the Night global theme for Plasma 6. The theme uses KDE's Breeze controls.

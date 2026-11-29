@@ -126,6 +126,8 @@ def inspect(iso, tmp):
             vendor.add("kernova-window-tools")
         if upstream_version >= (0, 1, 29):
             vendor.add("kernova-ai")
+        if upstream_version >= (0, 1, 33):
+            required.update(("cinnamon-core", "cinnamon", "cinnamon-session", "nemo"))
         required.update(vendor)
         if "packages_sha256" in metadata:
             filenames = {f"{name}_{product['version']}_all.deb" for name in vendor}
@@ -148,7 +150,16 @@ def inspect(iso, tmp):
             "packages/defaults/15kernova-refresh": "etc/apt/apt.conf.d/15kernova-refresh",
             "packages/defaults/kernova.sources": "etc/apt/sources.list.d/kernova.sources",
         }
+        if upstream_version >= (0, 1, 33):
+            desktop_files.update({
+                "apps/appearance/themes.py": "usr/bin/kernova-appearance",
+                "apps/integration/kernova-appearance.desktop": "usr/share/applications/kernova-appearance.desktop",
+            })
         for source_file in inputs:
+            if source_file.startswith("branding/cinnamon/themes/"):
+                desktop_files[source_file] = "usr/share/themes/" + source_file.removeprefix("branding/cinnamon/themes/")
+            elif source_file.startswith("branding/cinnamon/"):
+                desktop_files[source_file] = "usr/share/kernova/appearance/" + source_file.removeprefix("branding/cinnamon/")
             if source_file.startswith("branding/Kernova") and source_file.endswith(("/contents/images/3840x2160.jpg", "/metadata.json")):
                 desktop_files[source_file] = "usr/share/wallpapers/" + source_file.removeprefix("branding/")
             if source_file.startswith("apps/welcome/icons/") and source_file.endswith(".svg"):

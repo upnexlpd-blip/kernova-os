@@ -25,6 +25,7 @@ override_dh_auto_test:
 	python3 -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for p in Path('apps/welcome').glob('*.py')]"
 
 override_dh_auto_install:
+	install -Dm755 apps/appearance/themes.py debian/kernova-branding/usr/bin/kernova-appearance
 	chmod 755 apps/performance/center.py apps/performance/profiles.py
 	install -Dm755 apps/integration/kernova-welcome debian/kernova-welcome/usr/bin/kernova-welcome
 	install -Dm755 apps/integration/kernova-ai debian/kernova-ai/usr/bin/kernova-ai

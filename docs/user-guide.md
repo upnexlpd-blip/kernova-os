@@ -90,3 +90,16 @@ Data comes from Binance's public market-data service. USDT is the quote asset.
 ### Credits
 
 KERNOVA contributes the desktop defaults, Parallax artwork, Welcome and build integration. Debian, the Linux kernel project, KDE and the application maintainers supply the underlying system. Each installed Debian package carries its licensing information under `/usr/share/doc/<package>/copyright`.
+
+## Cinnamon desktop themes
+
+On a new KERNOVA preview installation, select **Cinnamon** in the session menu
+at sign-in. Open **Settings → KERNOVA Appearance** in the application menu, or
+choose **Appearance** in KERNOVA Welcome. Select a preview, then **Apply theme**.
+Ohrid, Carbon, Paper, Ember and Aurora each coordinate the wallpaper, panel,
+task buttons, Cinnamon menus and GTK 3 window controls. Paper places its
+controls on the left. Applications that draw their own controls may differ.
+
+**Restore previous** returns to the appearance saved before your first switch,
+even after another sign-in. You can also run `kernova-appearance --apply Ohrid`
+or `kernova-appearance --restore` from a terminal in Cinnamon.
