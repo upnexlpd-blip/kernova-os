@@ -32,6 +32,15 @@ def configure(root, payload):
         shutil.copyfile(source, destination)
         destination.chmod(mode)
 
+    # Debian live-config leaves the session empty when Cinnamon owns the
+    # x-session-manager alternative. Keep the Live desktop on Plasma.
+    sddm = root / "etc/sddm.conf"
+    if sddm.is_file():
+        autologin = sddm.read_text()
+        plasma = autologin.replace("\nSession=\n", "\nSession=plasma.desktop\n")
+        if plasma != autologin:
+            sddm.write_text(plasma)
+
     cal = root / "etc/calamares"
     modules = cal / "modules"
     profile = json.loads((root / "usr/share/kernova/product.json").read_text())
