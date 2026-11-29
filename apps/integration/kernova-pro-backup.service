@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the home folder selected in Kernova Pro
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/share/kernova/welcome/pro_actions.py backup
+UMask=0077
+Nice=10

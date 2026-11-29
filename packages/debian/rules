@@ -6,6 +6,10 @@
 override_dh_installsystemd:
 	dh_installsystemd -pkernova-performance --name=kernova-adaptive
 
+override_dh_installsystemduser:
+	dh_installsystemduser -pkernova-welcome --no-enable
+	dh_installsystemduser -Nkernova-welcome
+
 override_dh_auto_build:
 	mkdir -p generated/org.kernova.windowtools/contents/code
 	cp -r apps/window-tools/org.kernova.windowtools/. generated/org.kernova.windowtools/

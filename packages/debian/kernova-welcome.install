@@ -2,7 +2,10 @@ apps/welcome/*.py usr/share/kernova/welcome
 apps/welcome/icons/*.svg usr/share/kernova/welcome/icons
 apps/welcome/icons/pro-ribbon.jpg usr/share/kernova/welcome/icons
 apps/welcome/locales/*.json usr/share/kernova/welcome/locales
+apps/integration/kernova-pro-backup.timer usr/lib/systemd/user
+apps/integration/kernova-pro-backup.service usr/lib/systemd/user
 apps/integration/kernova-welcome.desktop usr/share/applications
+apps/integration/kernova-pro-activate.desktop usr/share/applications
 apps/integration/kernova-ai-tools.desktop usr/share/applications
 apps/integration/kernova-drivers.desktop usr/share/applications
 apps/integration/kernova-welcome-autostart.desktop etc/xdg/autostart

@@ -4,6 +4,7 @@ import argparse
 import gzip
 import os
 from pathlib import Path
+import re
 import sys
 
 from PySide6.QtCore import QLocale, QObject, QProcess, QRunnable, QSettings, QSize, Qt, QThreadPool, QUrl, Signal, Slot
@@ -15,7 +16,8 @@ from PySide6.QtWidgets import (
 )
 
 from system_info import ACTIONS, SETTINGS_MODULES, collect_system_info, language_for, string_mapping
-from pro_comparison import TITLE as PRO_TITLE, WINDOW_STYLE as PRO_STYLE, build_comparison
+from pro_comparison import TITLE as PRO_TITLE, WINDOW_STYLE as PRO_STYLE, ProPage
+from pro_license import CODE_PATTERN
 
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
@@ -84,7 +86,7 @@ class Probe(QRunnable):
 
 class WelcomeWindow(QWidget):
     def __init__(self, settings: QSettings, messages: Messages, product: dict[str, str],
-                 initial_page: str = "start"):
+                 initial_page: str = "start", activation_code: str | None = None):
         super().__init__()
         self.settings = settings
         self.t = messages
@@ -152,7 +154,7 @@ class WelcomeWindow(QWidget):
             if page == "pro":
                 scroll.setObjectName("proScroll")
                 panel.setObjectName("proPage")
-                build_comparison(layout)
+                layout.addWidget(ProPage(self.t, activation_code))
                 layout.addWidget(label(self.t("pro_donation_note")))
                 self.add_donation_button(layout, "https://kernova-os.com/donate?project=pro#support-tiers")
             else:
@@ -435,11 +437,20 @@ class WelcomeWindow(QWidget):
         layout.addWidget(label(self.t("licenses")))
 
 
+def activation_uri_code(uri: str) -> str:
+    match = re.fullmatch(r"kernova-pro:activate\?code=(" + CODE_PATTERN + r")", uri)
+    if not match:
+        raise argparse.ArgumentTypeError("Invalid Kernova Pro activation link.")
+    return match.group(1)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--autostart", action="store_true")
     modes.add_argument("--drivers", action="store_true", help="open CPU and graphics driver downloads")
+    modes.add_argument("--pro-uri", type=activation_uri_code, metavar="URI",
+                       help="open the Pro activation form for a purchase receipt")
     args = parser.parse_args()
     system_locale = QLocale.system()
     messages = Messages(next(iter(system_locale.uiLanguages()), system_locale.name()))
@@ -457,8 +468,9 @@ def main() -> int:
     app.setApplicationDisplayName(messages("title"))
     app.setDesktopFileName("kernova-welcome")
     app.setWindowIcon(QIcon.fromTheme(ICON_NAME, QIcon(str(ICON_FILE))))
+    page = "pro" if args.pro_uri else "system" if args.drivers else "start"
     window = WelcomeWindow(settings, messages, string_mapping(PRODUCT_FILE),
-                           initial_page="system" if args.drivers else "start")
+                           initial_page=page, activation_code=args.pro_uri)
     desktop = app.primaryScreen().availableGeometry()
     window.resize(min(900, desktop.width() - 36), min(570, desktop.height() - 52))
     window.show()

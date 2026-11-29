@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Activate Kernova Pro
+Name[mk]=Активирај Kernova Pro
+Exec=/usr/bin/kernova-welcome --pro-uri %u
+TryExec=/usr/bin/kernova-welcome
+Icon=kernova-logo
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/kernova-pro;

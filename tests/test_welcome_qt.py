@@ -1,7 +1,9 @@
 """Optional offscreen integration tests against the Qt widget application."""
 
 import gzip
-from io import StringIO
+import base64
+from io import BytesIO, StringIO
+import json
 import os
 from pathlib import Path
 import sys
@@ -26,6 +28,8 @@ except ImportError as exc:
 
 import ai_tools
 import main as welcome  # noqa: E402
+import pro_comparison
+import pro_license
 
 
 SYSTEM = {
@@ -82,7 +86,7 @@ class WelcomeQtTests(unittest.TestCase):
                 self.assertEqual(navigation.count(), 7)
                 self.assertEqual(navigation.item(3).text(), "Kernova 2.0 Pro")
                 pro_page = pages.widget(3)
-                self.assertIn("€29 one-time", [item.text() for item in pro_page.findChildren(QLabel)])
+                self.assertIn(window.t("pro_price_once"), [item.text() for item in pro_page.findChildren(QLabel)])
                 self.assertEqual(navigation.currentItem().text(), start)
                 release = window.t("preview_release", version=self.product["version"])
                 self.assertIn(
@@ -162,6 +166,71 @@ class WelcomeQtTests(unittest.TestCase):
                     button.click()
                     warning.assert_called_once_with(window, window.t("donate"), window.t("donate_link_failed", url=url))
                 window.close()
+
+    def test_pro_receipt_opens_prefilled_and_waits_for_activation(self):
+        code = "KPRO-0000-1111-2222-3333-4444-5555"
+        uri = "kernova-pro:activate?code=" + code
+        self.assertEqual(welcome.activation_uri_code(uri), code)
+        for invalid in (uri + "&next=elsewhere", uri + "#", uri.replace("KPRO-", "other-"),
+                        "https://kernova-os.com/" + uri):
+            with self.assertRaises(welcome.argparse.ArgumentTypeError):
+                welcome.activation_uri_code(invalid)
+        with patch.object(pro_license, "is_active", return_value=False), patch.object(
+            pro_license, "device_id", return_value="a" * 64
+        ), patch.object(pro_license, "activate", side_effect=pro_license.LicenseError("pro_network_error")) as activate:
+            window = welcome.WelcomeWindow(self.settings, welcome.Messages("mk_MK"), self.product,
+                                           initial_page="pro", activation_code=code)
+            self.addCleanup(window.close)
+            self.assertEqual(window.findChild(QListWidget).currentRow(), welcome.PAGES.index("pro"))
+            page = window.findChild(pro_comparison.ProPage)
+            self.assertEqual(page.code.text(), code)
+            activate.assert_not_called()
+            with patch.object(welcome.QDesktopServices, "openUrl", return_value=True) as opened:
+                self.button(page, window.t("pro_buy")).click()
+                self.assertEqual(opened.call_args.args[0].toString(), "https://kernova-os.com/pro#buy-pro")
+            activate.assert_not_called()
+            page.submit.click()
+            self.assertTrue(QThreadPool.globalInstance().waitForDone(3000))
+            self.app.processEvents()
+            activate.assert_called_once_with(code)
+            self.assertEqual(page.status.text(), window.t("pro_network_error"))
+            self.assertTrue(page.submit.isEnabled())
+            self.assertTrue(page.code.isEnabled())
+
+    def test_paid_activation_unlocks_tools_and_reopens_offline(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        from pro_tools import ProToolsWidget
+
+        def b64(data):
+            return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+        code = "KPRO-0000-1111-2222-3333-4444-5555"
+        key = Ed25519PrivateKey.generate()
+        pub = b64(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw))
+        locations = {name: str(self.directory) for name in ("XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME")}
+        with patch.dict(os.environ, locations), patch.object(pro_license, "PUBLIC_KEY", pub), patch.object(
+            pro_license, "read_text", side_effect=lambda p: "ad" * 16 if p.name == "machine-id" else "root=/dev/vda"
+        ), patch.object(pro_license, "build_opener") as opener:
+            device = pro_license.device_id()
+            payload = json.dumps({"v": 1, "product": "kernova-pro", "device": device}).encode()
+            response = {"ok": True, "license": b64(payload) + "." + b64(key.sign(payload))}
+            opener.return_value.open.return_value = BytesIO(json.dumps(response).encode())
+            window = self.window("en_US")
+            window.findChild(QListWidget).setCurrentRow(welcome.PAGES.index("pro"))
+            page = window.findChild(pro_comparison.ProPage)
+            self.assertIsNone(page.findChild(ProToolsWidget))
+            page.code.setText(code)
+            page.submit.click()
+            self.assertTrue(QThreadPool.globalInstance().waitForDone(3000))
+            self.app.processEvents()  # Deliver the worker result, then show the newly added widgets.
+            self.app.sendPostedEvents()
+            self.assertTrue(page.findChild(ProToolsWidget).isVisible())
+            window.close()
+            reopened = self.window("mk_MK")
+            reopened.findChild(QListWidget).setCurrentRow(welcome.PAGES.index("pro"))
+            self.assertTrue(reopened.findChild(ProToolsWidget).isVisible())
+            opener.return_value.open.assert_called_once()
 
     def test_phone_sharing_starts_only_when_requested(self):
         for locale_name in ("en_US", "mk_MK"):
