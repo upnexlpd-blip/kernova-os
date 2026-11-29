@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=KERNOVA Orbit
+Description=Earth at sunrise with a low, translucent sign-in bar.
+Author=KERNOVA OS contributors
+License=MIT
+Type=sddm-theme
+Version=1.0
+Website=https://kernova-os.com
+Screenshot=preview.jpg
+MainScript=Main.qml
+Theme-Id=kernova-orbit
+Theme-API=2.0
+QtVersion=6

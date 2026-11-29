@@ -9,10 +9,12 @@ Rules-Requires-Root: no
 Package: kernova-branding
 Architecture: all
 Section: kde
-Depends: ${misc:Depends}, python3-gi, gir1.2-gtk-3.0, hicolor-icon-theme, breeze, kf6-breeze-icon-theme, plasma-workspace-data
-Description: KERNOVA identity, Plasma color scheme and Parallax wallpaper
- Installs the KERNOVA product information, original mark and wallpaper, and
- the Night global theme for Plasma 6. The theme uses KDE's Breeze controls.
+Depends: ${misc:Depends}, python3-gi, gir1.2-gtk-3.0, hicolor-icon-theme, breeze, kf6-breeze-icon-theme, plasma-workspace-data,
+ fonts-inter, fonts-noto-core, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts,
+ qml6-module-qtqml-models, qt6-svg-plugins
+Description: KERNOVA identity, desktop artwork and SDDM login themes
+ Installs KERNOVA product information, marks, wallpapers and desktop themes.
+ Includes five selectable SDDM login themes.
 
 Package: kernova-default-settings
 Architecture: all
@@ -34,7 +36,8 @@ Package: kernova-desktop
 Architecture: all
 Section: metapackages
 Depends: ${misc:Depends}, kernova-window-tools (= ${binary:Version}), kernova-ai (= ${binary:Version}),
- plasma-desktop, plasma-workspace, kwin-wayland, xwayland, sddm, sddm-theme-breeze, xserver-xorg,
+ plasma-desktop, plasma-workspace, kwin-wayland, xwayland, sddm, sddm-theme-breeze, kde-config-sddm, xserver-xorg,
+ cinnamon-core,
  qt6-wayland, breeze, fonts-noto-core, systemsettings, kde-cli-tools, kinfocenter,
  kscreen, kde-config-screenlocker, libgl1-mesa-dri,
  polkit-kde-agent-1, xdg-desktop-portal-kde, xdg-user-dirs, xdg-utils,
@@ -48,9 +51,9 @@ Depends: ${misc:Depends}, kernova-window-tools (= ${binary:Version}), kernova-ai
  firefox-esr, dolphin, konsole, kate, ark, okular, gwenview,
  kde-spectacle, plasma-systemmonitor, vlc
 Recommends: kernova-branding (= ${binary:Version}), kernova-default-settings (= ${binary:Version}), kernova-welcome (= ${binary:Version})
-Description: KDE Plasma desktop and everyday applications for KERNOVA
- Keeps the Wayland session, display manager, device integration and everyday
- applications installed independently of the optional KERNOVA appearance.
+Description: Plasma and Cinnamon desktops and everyday applications for KERNOVA
+ Keeps the Plasma Wayland and Cinnamon sessions, display manager, device
+ integration and everyday applications installed with the KERNOVA desktop.
 
 Package: kernova-performance
 Architecture: all

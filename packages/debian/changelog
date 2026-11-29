@@ -1,3 +1,12 @@
+kernova-components (0.1.35) trixie; urgency=medium
+
+  * Add five Qt 6 SDDM login themes with local time, account selection
+    and native sign-in and suspend controls.
+  * Install the Cinnamon session through the desktop package so existing
+    installations can add it with the signed Discover update.
+
+ -- KERNOVA OS contributors <maintainers@kernova.invalid>  Sun, 29 Nov 2026 14:45:36 +0100
+
 kernova-components (0.1.34) trixie; urgency=medium
 
   * Add KERNOVA Modes for Plasma and port the three preset palettes.

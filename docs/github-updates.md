@@ -2,6 +2,21 @@
 
 KERNOVA 0.1.3 includes the public signing key and package source. In an installed Plasma session, Discover periodically checks for updates and shows a notification when a newer package is available. Open **Discover â†’ Updates** to review and install it. A GitHub account is unnecessary.
 
+## Upgrade an installed system to 0.1.35
+
+Open **Discover → Updates → Refresh → Update All**. The signed desktop update
+includes Cinnamon, KERNOVA Appearance, KERNOVA Modes and five SDDM login
+themes. After restarting, choose Cinnamon from the session menu at sign-in.
+In Plasma, add **KERNOVA Modes** from **Add Widgets** and select a login theme
+under **System Settings → Login Screen (SDDM)** when ready.
+
+The terminal uses the same signed GitHub package source.
+
+```sh
+sudo apt update
+sudo apt upgrade
+```
+
 ## Window Tools 0.1.23
 
 On a standard installed KERNOVA desktop, open **Discover → Updates → Refresh → Update All** and authenticate if prompted. The stable desktop package version `0.1.23+stable1` installs Window Tools automatically. Enable it under **System Settings → Window Management → KWin Scripts → KERNOVA Window Tools → Apply**. See the [Window Tools guide](window-tools.md) for the layouts, templates and Undo.

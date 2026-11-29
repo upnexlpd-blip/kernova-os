@@ -117,11 +117,19 @@ If KWin window information is unavailable, Modes can still launch applications
 and change appearance. Plasma's Carbon, Ember and Aurora use the same palettes
 and wallpapers as KERNOVA Appearance in Cinnamon.
 
+## Login screen themes
+
+In Plasma, search System Settings for **Login Screen (SDDM)**. Choose **KERNOVA
+Aurora Glass**, **Ohrid Dawn**, **Carbon**, **Porcelain** or **Orbit**, then
+select **Apply**. The selection takes effect the next time the login screen
+opens.
+
 ## Cinnamon desktop themes
 
-On a new KERNOVA preview installation, select **Cinnamon** in the session menu
-at sign-in. Open **Settings → KERNOVA Appearance** in the application menu, or
-choose **Appearance** in KERNOVA Welcome. Select a preview, then **Apply theme**.
+After installing or updating to KERNOVA 0.1.35 or later, select **Cinnamon** in
+the session menu at sign-in. Open **Settings → KERNOVA Appearance** in the
+application menu, or choose **Appearance** in KERNOVA Welcome. Select a
+preview, then **Apply theme**.
 Ohrid, Carbon, Paper, Ember and Aurora each coordinate the wallpaper, panel,
 task buttons, Cinnamon menus and GTK 3 window controls. Paper places its
 controls on the left. Applications that draw their own controls may differ.

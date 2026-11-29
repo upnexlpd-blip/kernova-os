@@ -1,4 +1,5 @@
 product.json usr/share/kernova
+branding/sddm/kernova-* usr/share/sddm/themes
 branding/kernova-logo.svg usr/share/icons/hicolor/scalable/apps
 branding/KernovaNight.colors usr/share/color-schemes
 branding/Parallax/metadata.json usr/share/wallpapers/Parallax

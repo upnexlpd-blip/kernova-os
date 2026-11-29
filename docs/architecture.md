@@ -18,7 +18,7 @@ The preview targets Debian 13 trixie on amd64. Debian supplies the kernel and in
 - **kernova-welcome** installs the native PySide6 application, icon integration, desktop launcher, KDE autostart entry and local guide. The per-user sign-in preference is held by QSettings. Actions pass fixed arguments to normal desktop tools.
 - **kernova-desktop** depends on the actual desktop stack and everyday apps. Optional branding relationships allow the cosmetics to be removed while the metapackage keeps Plasma and its runtime dependencies installed.
 
-Use `dpkg-query -S /etc/os-release /usr/lib/os-release /usr/share/kernova/product.json` on a full installed preview to inspect ownership. SDDM theming and a custom boot splash are deferred until basic boot is verified.
+Use `dpkg-query -S /etc/os-release /usr/lib/os-release /usr/share/kernova/product.json` on a full installed preview to inspect ownership. See [KERNOVA login themes](login-themes.md) for SDDM selection and preview.
 
 ## Change a default
 

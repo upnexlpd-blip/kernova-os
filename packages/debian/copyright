@@ -6,6 +6,12 @@ Files: *
 Copyright: 2026 KERNOVA OS contributors
 License: Expat
 
+Files: branding/sddm/kernova-common/Anton-Regular.ttf branding/sddm/kernova-common/Anton-OFL.txt
+Copyright: 2020 The Anton Project Authors
+License: OFL-1.1
+ See /usr/share/sddm/themes/kernova-common/Anton-OFL.txt for the license.
+Comment: https://github.com/google/fonts/tree/main/ofl/anton
+
 Files: apps/crypto/icons/*
 Copyright: Christopher Downer and Cryptocurrency Icons contributors
 License: CC0-1.0

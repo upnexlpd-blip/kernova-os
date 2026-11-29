@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=KERNOVA Carbon
+Description=Carbon fiber, a condensed clock and orange sign-in controls.
+Author=KERNOVA OS contributors
+License=MIT
+Type=sddm-theme
+Version=1.0
+Website=https://kernova-os.com
+Screenshot=preview.jpg
+MainScript=Main.qml
+Theme-Id=kernova-carbon
+Theme-API=2.0
+QtVersion=6
