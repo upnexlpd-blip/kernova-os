@@ -6,6 +6,7 @@ A desktop developer preview with real Chromium-backed browser tabs and an option
 
 - The tab strip shares the top row with the native Windows controls. The New Tab page has a centered search field and shortcuts.
 - Select **Change background** in the lower-right corner of New Tab. Space, Nature and City are real photographs stored in the app, with a slow pan and zoom. [Photo credits](ui/assets/wallpapers/CREDITS.md) are included. Choose **Default** for the standard background. Animation can be paused and follows the system's reduced-motion preference.
+- **Change background** and **Ask AI** show a soft moving colour glow on pointer hover or keyboard focus. They respect the system’s reduced-motion preference.
 - Enter a web address or ordinary search in the address bar. Search opens Google, or DuckDuckGo if selected in Settings, inside a KERNOVA tab. It never invokes an AI model.
 - Supported links requesting a new window open in KERNOVA. Foreground links select the new tab. Background links leave the current tab and its focus in place.
 - The browser supports independent tabs, Back, Forward, Reload, local bookmarks, local history, and download save dialogs.

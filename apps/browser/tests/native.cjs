@@ -134,6 +134,23 @@ async function run() {
   await exec("document.querySelector('#wallpaper-motion').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))");
   assert.equal(await exec("document.querySelector('#wallpaper-picker').hidden && document.activeElement.id === 'choose-wallpaper'"), true);
   console.log('PASS native wallpaper picker, local photo decoding, motion pause and restricted settings');
+  for (const selector of ['#choose-wallpaper', '#toggle-ai']) {
+    const point = await exec(`(() => {
+      const button = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return { x: Math.round(button.x + button.width / 2), y: Math.round(button.y + button.height / 2) };
+    })()`);
+    shell.sendInputEvent({ type: 'mouseMove', ...point });
+    const glow = () => exec(`(() => {
+      const style = getComputedStyle(document.querySelector(${JSON.stringify(selector)}), '::before');
+      return { opacity: Number(style.opacity), angle: style.getPropertyValue('--control-glow-angle') };
+    })()`);
+    await until(async () => (await glow()).opacity > 0.5, `${selector} hover glow`);
+    const frame = await glow();
+    await until(async () => (await glow()).angle !== frame.angle, `${selector} moving glow`);
+    shell.sendInputEvent({ type: 'mouseMove', x: 5, y: 5 });
+    await until(async () => (await glow()).opacity === 0, `${selector} hover exit`);
+  }
+  console.log('PASS native hover glow for wallpaper and AI controls');
   if (process.platform === 'win32') {
     await until(() => exec(`(() => {
       const overlay = navigator.windowControlsOverlay;

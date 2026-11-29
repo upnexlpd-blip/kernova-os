@@ -126,6 +126,25 @@ button, select { touch-action: manipulation; }
 .ai-toggle:hover { border-color: var(--accent); }
 .ai-toggle[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .ai-toggle .icon { width: 16px; height: 16px; }
+@property --control-glow-angle {
+  syntax: "<angle>";
+  initial-value: -60deg;
+  inherits: false;
+}
+.control-glow { position: relative; isolation: isolate; }
+.control-glow::before, .control-glow::after { content: ""; position: absolute; border-radius: inherit; pointer-events: none; }
+.control-glow::before {
+  inset: -3px;
+  z-index: -2;
+  background: conic-gradient(from var(--control-glow-angle), transparent 0 49%, #ff7685 64%, #ffce62 75%, #69df9c 86%, #78adff 94%, transparent 100%);
+  filter: blur(4px);
+  opacity: 0;
+  transition: opacity 190ms ease-out;
+  animation: control-glow-orbit 1.8s linear infinite paused;
+}
+.control-glow::after { inset: 0; z-index: -1; background: inherit; }
+.control-glow:is(:hover, :focus-visible)::before { opacity: .85; animation-play-state: running; }
+@keyframes control-glow-orbit { to { --control-glow-angle: 300deg; } }
 .notice { display: flex; align-items: center; gap: 10px; min-height: 39px; padding: 3px 15px; border-bottom: 1px solid var(--line); background: var(--warning-soft); color: var(--warning); font-size: 12px; }
 #notice-text { flex: 1; overflow-wrap: anywhere; }
 .notice .icon-button { width: 32px; height: 32px; color: inherit; }
