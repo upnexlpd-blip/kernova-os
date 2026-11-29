@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+account=kernovatimerqa
+sudo useradd --create-home --shell /bin/bash "$account"
+uid="$(id -u "$account")"
+userhome="$(getent passwd "$account" | cut -d: -f6)"
+runtime="/run/user/$uid"
+as_user() {
+    sudo -u "$account" env HOME="$userhome" XDG_RUNTIME_DIR="$runtime" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus" "$@"
+}
+svc=kernova-pro-backup.service
+timer=kernova-pro-backup.timer
+tool=/usr/share/kernova/welcome
+sudo install -d -m755 "$tool"
+sudo install -m644 apps/welcome/{pro_actions,pro_license,system_info}.py "$tool"
+sudo install -m644 "apps/integration/$svc" "apps/integration/$timer" /usr/lib/systemd/user/
+cmp "apps/integration/$svc" "/usr/lib/systemd/user/$svc"
+cmp "apps/integration/$timer" "/usr/lib/systemd/user/$timer"
+cmp apps/welcome/pro_actions.py "$tool/pro_actions.py"
+sudo loginctl enable-linger "$account"
+sudo systemctl start "user@$uid.service"
+for i in {1..30}; do
+    if as_user systemctl --user show-environment >/dev/null 2>&1; then break; fi
+    sleep 1
+done
+as_user systemctl --user daemon-reload
+as_user systemd-analyze --user verify "/usr/lib/systemd/user/$timer" "/usr/lib/systemd/user/$svc"
+as_user systemd-analyze calendar --iterations=2 daily
+state="$(as_user systemctl --user is-enabled "$timer" || true)"
+test "$state" = disabled
+test "$(as_user systemctl --user is-active "$timer" || true)" = inactive
+printf 'Initial timer %s/inactive. Both unmodified installed unit files verified.\n' "$state"
+
+as_user /usr/bin/python3 - "$tool" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, sys.argv[1])
+import pro_actions, pro_license
+home = Path.home()
+src = home / "Documents"
+dst = home / "Backup disk"
+src.mkdir(exist_ok=True); dst.mkdir()
+(src / "sample.txt").write_text("snapshot-original", encoding="utf-8")
+pro_actions.save_backup_paths(src, dst)
+assert not pro_license.is_active()
+PY
+if as_user systemctl --user start "$svc"; then
+    echo 'Unexpected success without a test license'; exit 1
+fi
+test "$(as_user systemctl --user show "$svc" -p ExecMainStatus --value)" = 1
+as_user systemctl --user reset-failed "$svc"
+echo 'Inactive license rejected by actual service (exit 1).'
+
+# Only this disposable installed verifier copy receives a one-use public test key.
+# No signing material is read from the checkout, network, Actions or production.
+sudo /usr/bin/python3 - "$tool" "$userhome" "$uid" <<'PY'
+import base64, json, os, re, sys
+from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+tool, home, uid = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3])
+sys.path.insert(0, str(tool))
+import pro_license
+def encode(data): return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+key = Ed25519PrivateKey.generate()
+pub = encode(key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
+file = tool / "pro_license.py"
+text, count = re.subn(r'^PUBLIC_KEY = "[A-Za-z0-9_-]+"$', f'PUBLIC_KEY = "{pub}"', file.read_text(), flags=re.M)
+assert count == 1
+file.write_text(text)
+# Replaced single-line literal has the same length; avoid stale timestamp-based bytecode.
+for cache in (tool / "__pycache__").glob("pro_license*.pyc"): cache.unlink()
+body = json.dumps({"v": 1, "product": "kernova-pro", "device": pro_license.device_id()}).encode()
+token = home / "qa-signed-license"
+token.write_text(encode(body) + "." + encode(key.sign(body)) + "\n")
+token.chmod(0o600); os.chown(token, uid, -1)
+PY
+as_user /usr/bin/python3 - "$tool" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0,sys.argv[1]); import pro_license
+state=pro_license.state_path()
+state.parent.mkdir(parents=True)
+(Path.home() / "qa-signed-license").replace(state)
+assert pro_license.is_active()
+PY
+as_user systemctl --user enable --now "$timer"
+test "$(as_user systemctl --user is-enabled "$timer")" = enabled
+test "$(as_user systemctl --user is-active "$timer")" = active
+as_user systemctl --user show "$timer" -p TimersCalendar -p Persistent -p RandomizedDelayUSec -p NextElapseUSecRealtime -p Triggers
+echo 'Unmodified installed daily timer enabled and active.'
+
+# Exercise timer -> service without waiting for midnight. Override timing only in /run.
+as_user systemctl --user stop "$timer"
+drop="$runtime/systemd/user/$timer.d"
+as_user mkdir -p "$drop"
+printf '[Timer]\nOnCalendar=\nOnActiveSec=2s\nAccuracySec=1us\nRandomizedDelaySec=0\n' | as_user tee "$drop/test-clock.conf" >/dev/null
+as_user systemctl --user daemon-reload
+as_user systemctl --user start "$timer"
+for i in {1..30}; do
+    if as_user /usr/bin/python3 -c 'from pathlib import Path;root=Path.home()/"Backup disk/Kernova Backups";raise SystemExit(not any(root.glob("2*/files/sample.txt")))' ; then break; fi
+    sleep 1
+done
+as_user systemctl --user show "$svc" -p Result -p ExecMainCode -p ExecMainStatus
+test "$(as_user systemctl --user show "$svc" -p Result --value)" = success
+as_user /usr/bin/python3 - "$tool" <<'PY'
+from pathlib import Path
+import subprocess, sys
+sys.path.insert(0,sys.argv[1]); import pro_actions
+home=Path.home(); drive=home / "Backup disk"; keys=pro_actions.snapshots(drive)
+assert keys, "no published dated snapshot found"
+file=home/"Documents/sample.txt"; file.write_text("updated after backup")
+restore=subprocess.check_output([sys.executable,str(Path(sys.argv[1])/"pro_actions.py"),"restore",str(drive),keys[0],str(home)],text=True).strip()
+assert (Path(restore)/"sample.txt").read_text()=="snapshot-original"
+assert file.read_text()=="updated after backup"
+print("Verified timer-generated snapshot, date-specific CLI restore, current home kept intact.")
+PY
+as_user systemctl --user disable --now "$timer"
+as_user rm "$drop/test-clock.conf"
+as_user systemctl --user daemon-reload
+test "$(as_user systemctl --user is-enabled "$timer" || true)" = disabled
+test "$(as_user systemctl --user is-active "$timer" || true)" = inactive
+cmp "apps/integration/$timer" "/usr/lib/systemd/user/$timer"
+cmp "apps/integration/$svc" "/usr/lib/systemd/user/$svc"
+echo 'Timer disabled/inactive. Byte-identical source units retained; no production call or key used.'

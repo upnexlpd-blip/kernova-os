@@ -1,0 +1,16 @@
+name: Isolated Pro user timer runtime QA
+on:
+  push:
+    branches: [qa/pro-user-timer-c1eb9b0]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run backup and restore in an isolated real systemd user manager
+        run: bash scripts/qa-pro-user-timer
