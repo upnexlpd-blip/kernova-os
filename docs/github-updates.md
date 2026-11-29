@@ -13,6 +13,8 @@ sudo apt install kernova-browser
 
 The archived browser package is pinned by its [release checksum](../apps/browser/debian/kernova-browser-apt.sha256). The standalone [Linux developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4) is also available.
 
+On 30 November 2026, Discover 6.3.6 on Debian 13.8 amd64 in QEMU returned one result for KERNOVA Browser. PackageKit installed 0.1.4 from the signed test snapshot and the sandboxed browser launched. APT refreshed the public channel and downloaded the exact approved package. [Signed publication](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46323011464) · [Repository snapshot](https://github.com/upnexlpd-blip/kernova-linux/tree/909d219f7cc13afd8ff4f352d0e34099c2b60b2d)
+
 ## Upgrade an installed system to 0.1.35
 
 Open **Discover → Updates → Refresh → Update All**. The signed desktop update
@@ -78,5 +80,7 @@ Open **Discover â†’ Updates**. Check the candidate version with `apt-cache 
 ## Publish a release
 
 Increase the version in `product.json` and `packages/debian/changelog` and push the release to the main branch of kernova-os. For 0.1.4, GitHub Actions promotes the five tested Debian packages, verifies them against the approved release manifest, signs the stable index and publishes it on the apt branch of kernova-linux. Every Monday it renews the indexes using the original packages. Live-only changes, such as boot menus, ship on new installation media.
+
+A browser-only release updates the approved browser checksum and its Discover catalog. The stable publisher then includes the tested amd64 package under its own version and refreshes the same signed APT index.
 
 The primary key fingerprint is `7656 A706 E55A 3F68 686D E0FD B9EF 5C29 B220 41E8`. Renew the signing subkey before November 2029 and distribute the refreshed public key through the current trusted channel. The primary private key stays outside GitHub. The publishing workflow uses GitHub Actions secrets for the signing subkey and the package repository deploy key.
