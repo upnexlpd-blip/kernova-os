@@ -13,6 +13,8 @@ root=$(mktemp -d)
 trap 'rm -rf -- "$root"' EXIT
 install -d "$root/DEBIAN" "$root/opt/kernova-browser" "$root/usr/bin"
 cp -a -- "$app/." "$root/opt/kernova-browser/"
+chmod 0755 "$root"
+find "$root/opt/kernova-browser" -type d -exec chmod 0755 {} +
 chmod 0755 "$root/opt/kernova-browser/kernova-browser"
 chmod 4755 "$root/opt/kernova-browser/chrome-sandbox"
 

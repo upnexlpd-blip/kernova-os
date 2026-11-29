@@ -148,6 +148,8 @@ button, select { touch-action: manipulation; }
   --accent-ink: #153427;
   --accent-soft: #24423b;
   --accent-line: #507368;
+  color-scheme: dark;
+  color: var(--text);
   background: #111a25;
 }
 .home-view:not([data-wallpaper="default"])[data-wallpaper] #home-wallpaper { display: block; }

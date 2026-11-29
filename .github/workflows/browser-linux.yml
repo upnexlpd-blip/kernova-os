@@ -43,6 +43,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ./release/*/kernova-browser_*_amd64.deb xvfb xauth xdotool openbox desktop-file-utils
           desktop-file-validate /usr/share/applications/kernova-browser.desktop
+          test -r /opt/kernova-browser/resources/app.asar
+          test -x /opt/kernova-browser/kernova-browser
           test "$(stat -c '%u:%g:%a' /opt/kernova-browser/chrome-sandbox)" = '0:0:4755'
       - name: Exercise sandboxed Chromium on a virtual display
         run: |
