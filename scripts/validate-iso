@@ -164,6 +164,16 @@ def inspect(iso, tmp):
                 desktop_files[source_file] = "usr/share/wallpapers/" + source_file.removeprefix("branding/")
             if source_file.startswith("apps/welcome/icons/") and source_file.endswith(".svg"):
                 desktop_files[source_file] = "usr/share/kernova/welcome/icons/" + Path(source_file).name
+        if upstream_version >= (0, 1, 34):
+            widget = "plasma/plasmoids/org.kernova.modes"
+            for name in ("metadata.json", "contents/ui/main.qml"):
+                desktop_files["packages/defaults/" + widget + "/" + name] = "usr/share/" + widget + "/" + name
+            for name in ("main.py", "model.py", "desktop.py", "dialogs.py", "windows.py", "notifications.py", "kwin.js"):
+                desktop_files["apps/modes/" + name] = "usr/share/kernova/modes/" + name
+            desktop_files["apps/integration/kernova-modes"] = "usr/bin/kernova-modes"
+            for name in ("Carbon", "Ember", "Aurora"):
+                require("KERNOVA " + name in cat(f"usr/share/color-schemes/Kernova{name}.colors"),
+                        f"Missing Plasma palette for {name}")
         for source_file, installed_file in desktop_files.items():
             if source_file in inputs:
                 contents = subprocess.check_output(["unsquashfs", "-cat", rootfs, installed_file])

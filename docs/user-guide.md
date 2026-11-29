@@ -91,6 +91,32 @@ Data comes from Binance's public market-data service. USDT is the quote asset.
 
 KERNOVA contributes the desktop defaults, Parallax artwork, Welcome and build integration. Debian, the Linux kernel project, KDE and the application maintainers supply the underlying system. Each installed Debian package carries its licensing information under `/usr/share/doc/<package>/copyright`.
 
+## KERNOVA Modes in Plasma
+
+Use the **KERNOVA Modes** button on the bottom panel. On an existing desktop,
+right-click the panel, enter Edit Mode and choose **Add Widgets**. Search for
+**KERNOVA Modes** and drag it to the panel.
+
+Choose **Coding**, pick your editor and project folder, and Modes opens that
+project beside a terminal. **Gaming** opens Steam and pauses notifications for
+the session. Leaving Gaming releases its pause, preserving your own Do Not
+Disturb setting. **Studio** opens OBS and its recording folder (Videos by default). Start recording
+or streaming from OBS when ready. Missing applications prompt for a replacement.
+
+To create **KERNOVA Dev**, open Coding with your project, then choose **Save
+current setup as mode…**. Enter the name, select the editor and terminal,
+choose the project folder and review the applications, global theme, color
+scheme and window placements. Save, switch to a different mode, then select
+KERNOVA Dev. Choosing it again reuses matching windows. Keep unrelated work
+open when switching. Use **Manage modes…** to change the folder or applications,
+rename a setup or delete it.
+
+Modes stores setups in `~/.config/kernova/modes/modes.json`. It asks KWin for
+window placement and uses the current output when a saved monitor is absent.
+If KWin window information is unavailable, Modes can still launch applications
+and change appearance. Plasma's Carbon, Ember and Aurora use the same palettes
+and wallpapers as KERNOVA Appearance in Cinnamon.
+
 ## Cinnamon desktop themes
 
 On a new KERNOVA preview installation, select **Cinnamon** in the session menu

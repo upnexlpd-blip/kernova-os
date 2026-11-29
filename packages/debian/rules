@@ -11,6 +11,7 @@ override_dh_installsystemduser:
 	dh_installsystemduser -Nkernova-welcome
 
 override_dh_auto_build:
+	python3 apps/appearance/plasma_palettes.py generated/mode-themes
 	mkdir -p generated/org.kernova.windowtools/contents/code
 	cp -r apps/window-tools/org.kernova.windowtools/. generated/org.kernova.windowtools/
 	cat apps/window-tools/layout.js apps/window-tools/kwin.js apps/window-tools/operations.js > generated/org.kernova.windowtools/contents/code/main.js
@@ -25,6 +26,7 @@ override_dh_auto_test:
 	python3 -c "from pathlib import Path; [compile(p.read_bytes(), str(p), 'exec') for p in Path('apps/welcome').glob('*.py')]"
 
 override_dh_auto_install:
+	install -Dm755 apps/integration/kernova-modes debian/kernova-desktop/usr/bin/kernova-modes
 	install -Dm755 apps/appearance/themes.py debian/kernova-branding/usr/bin/kernova-appearance
 	chmod 755 apps/performance/center.py apps/performance/profiles.py
 	install -Dm755 apps/integration/kernova-welcome debian/kernova-welcome/usr/bin/kernova-welcome
