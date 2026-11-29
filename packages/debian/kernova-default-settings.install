@@ -1,3 +1,4 @@
+defaults/kernova-modesrc etc/skel/.config
 defaults/kdeglobals etc/skel/.config
 defaults/mimeapps.list etc/skel/.config
 defaults/plasmanotifyrc etc/xdg/kernova
