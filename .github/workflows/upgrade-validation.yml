@@ -16,9 +16,10 @@ jobs:
         shell: bash
         run: |
           docker run --rm -v "$PWD:/source" -w /source debian:trixie bash -euc '
+            set -o pipefail
             export DEBIAN_FRONTEND=noninteractive
             apt-get update
-            apt-get install -y --no-install-recommends build-essential fakeroot debhelper dh-sequence-python3 librsvg2-bin desktop-file-utils python3-pyside6.qtwidgets python3-cryptography qt6-svg-plugins python3-dbus python3-gi gir1.2-glib-2.0 python3-libtorrent nodejs shellcheck reprepro gnupg gpgv ca-certificates xvfb xauth
+            apt-get install -y --no-install-recommends build-essential fakeroot debhelper dh-sequence-python3 librsvg2-bin desktop-file-utils python3-pyside6.qtwidgets python3-cryptography qt6-svg-plugins python3-dbus python3-gi gir1.2-glib-2.0 python3-libtorrent nodejs shellcheck reprepro gnupg gpgv ca-certificates xvfb xauth packagekit-tools
             install -d -o "$1" -g "$2" /tmp/builder
             install -d -m0700 -o "$1" -g "$2" /tmp/builder/gnupg
             as_builder=(setpriv --reuid "$1" --regid "$2" --clear-groups env HOME=/tmp/builder GNUPGHOME=/tmp/builder/gnupg)
