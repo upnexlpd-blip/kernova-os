@@ -19,7 +19,7 @@ Tested the 0.1.33 candidate on 29 November 2026 in a Debian 13 amd64 QEMU VM. A 
 - Opened the Cinnamon application menu in every theme and checked its rendered background against the theme palette.
 - Switched through all five themes, closed and reopened the chooser, then used **Restore previous** to recover the initial theme, height and task-label setting.
 - Repeated switching with a 37 px top panel and a separate 30 px right panel. Rebooted the VM and started a new Cinnamon session. Aurora rendered with a 50 px bottom panel. Restore recovered the original panel positions, heights, applet list, task-label preference and all tracked appearance settings.
-- The ISO installer profile and its validator were updated. A full installer ISO rebuild and installation from that ISO remain unverified.
+- The ISO installer profile and its validator were updated. See the [installer verification](iso-install.md) for the subsequent ISO build and clean installation.
 
 ## Changed files
 
