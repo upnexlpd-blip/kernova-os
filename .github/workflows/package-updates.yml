@@ -2,7 +2,14 @@ name: Publish signed KERNOVA packages
 on:
   push:
     branches: [main]
-    paths: [product.json, packages/debian/changelog]
+    paths:
+      - 'product.json'
+      - 'packages/debian/changelog'
+      - '.github/workflows/package-updates.yml'
+      - 'scripts/build-update-repo'
+      - 'apps/browser/debian/kernova-browser-apt.sha256'
+      - 'apps/browser/debian/discover.yml'
+      - 'apps/browser/debian/discover-icon.png'
   schedule:
     - cron: '27 5 * * 1'
   workflow_dispatch:
@@ -64,6 +71,23 @@ jobs:
           fi
           sudo apt-get update -qq
           sudo apt-get install -y reprepro
+      - name: Stage the approved optional browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest=apps/browser/debian/kernova-browser-apt.sha256
+          read -r hash file < "$manifest"
+          [[ "$hash" =~ ^[0-9a-f]{64}$ && "$file" =~ ^kernova-browser_([0-9]+\.[0-9]+\.[0-9]+)_amd64\.deb$ ]]
+          version="${BASH_REMATCH[1]}"
+          mkdir -p artifacts/browser-deb
+          published="build/public-channel/pool/main/k/kernova-browser/$file"
+          if [[ -f "$published" ]]; then
+            cp "$published" "artifacts/browser-deb/$file"
+          else
+            curl --fail --location --retry 3 --output "artifacts/browser-deb/$file" \
+              "https://github.com/$GITHUB_REPOSITORY/releases/download/browser-v$version/$file"
+          fi
+          (cd artifacts/browser-deb && sha256sum -c "$GITHUB_WORKSPACE/$manifest")
       - name: Sign, verify and publish the repository
         shell: bash
         env:
@@ -74,7 +98,8 @@ jobs:
           trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
           printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
           unset SIGNING_KEY
-          python3 scripts/build-update-repo artifacts/debs artifacts/snapshot 7656A706E55A3F68686DE0FDB9EF5C29B22041E8
+          python3 scripts/build-update-repo artifacts/debs artifacts/snapshot 7656A706E55A3F68686DE0FDB9EF5C29B22041E8 \
+            --browser-package artifacts/browser-deb/*.deb
           repo=build/public-channel
           rsync -a artifacts/snapshot/ "$repo/"
           install -m644 packages/defaults/kernova.sources "$repo/kernova.sources"

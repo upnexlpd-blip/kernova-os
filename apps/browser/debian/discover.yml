@@ -1,0 +1,42 @@
+---
+File: DEP-11
+Version: '0.16'
+Origin: '@SUITE@-main'
+Architecture: amd64
+---
+Type: desktop-application
+ID: com.kernova_os.KernovaBrowser
+Package: kernova-browser
+ProjectLicense: MIT
+Name:
+  C: KERNOVA Browser
+Summary:
+  C: Web browser with an optional local Ollama sidebar
+Description:
+  C: >-
+    <p>Browse the web with independent tabs, bookmarks, browsing history and downloads.
+    Choose animated photographs for the New Tab background.</p>
+    <p>The optional Ollama sidebar uses installed local models. Search works while Ollama is offline.</p>
+Categories:
+  - Network
+  - WebBrowser
+Keywords:
+  C:
+    - browser
+    - web
+    - Ollama
+Url:
+  homepage: https://kernova-os.com/updates#browser-0-1-4
+  bugtracker: https://github.com/upnexlpd-blip/kernova-os/issues
+Icon:
+  cached:
+    - name: kernova-browser.png
+      width: 64
+      height: 64
+Launchable:
+  desktop-id:
+    - kernova-browser.desktop
+Releases:
+  - version: '@VERSION@'
+    date: '2026-11-29'
+    type: development

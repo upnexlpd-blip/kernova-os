@@ -77,7 +77,9 @@ Answers are informational and may contain mistakes. The assistant has no browsin
 
 ## Install on KERNOVA OS or Debian 13 amd64
 
-Download `kernova-browser_0.1.4_amd64.deb` and `SHA256SUMS` from the [Linux browser release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4). In the download directory:
+With the signed KERNOVA APT source enabled, use **Discover → Search → KERNOVA Browser → Install**. In a terminal, use `sudo apt update` and `sudo apt install kernova-browser`. [KERNOVA update guide](../../docs/github-updates.md#install-kernova-browser)
+
+For manual installation, download `kernova-browser_0.1.4_amd64.deb` and `SHA256SUMS` from the [Linux browser release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4). In the download directory:
 
 ```sh
 sha256sum -c SHA256SUMS

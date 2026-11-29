@@ -2,6 +2,17 @@
 
 KERNOVA 0.1.3 includes the public signing key and package source. In an installed Plasma session, Discover periodically checks for updates and shows a notification when a newer package is available. Open **Discover â†’ Updates** to review and install it. A GitHub account is unnecessary.
 
+## Install KERNOVA Browser
+
+On an installed KERNOVA amd64 desktop, open **Discover**, refresh the catalog, search for **KERNOVA Browser**, and choose **Install**. The optional browser is available in the same signed APT archive as the desktop updates. Once installed, newer approved package versions appear in **Updates**.
+
+```sh
+sudo apt update
+sudo apt install kernova-browser
+```
+
+The archived browser package is pinned by its [release checksum](../apps/browser/debian/kernova-browser-apt.sha256). The standalone [Linux developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4) is also available.
+
 ## Upgrade an installed system to 0.1.35
 
 Open **Discover → Updates → Refresh → Update All**. The signed desktop update

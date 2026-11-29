@@ -1,18 +1,70 @@
 #!/usr/bin/env python3
 """Build a signed, static APT snapshot from one KERNOVA package build."""
 import argparse
+import gzip
+import hashlib
+import io
 import os
 from pathlib import Path
 import re
 import subprocess
+import tarfile
 import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITE = "kernova-trixie"
+BROWSER = ROOT / "apps/browser/debian"
 
 
-def build(packages, destination, fingerprint, suite=SUITE):
+def package_fields(deb):
+    return subprocess.check_output(
+        ["dpkg-deb", "-W", "--showformat=${Package} ${Version} ${Architecture}", deb],
+        text=True).split()
+
+
+def approved_browser(deb):
+    expected_hash, expected_file = (BROWSER / "kernova-browser-apt.sha256").read_text().split()
+    match = re.fullmatch(r"kernova-browser_([0-9]+\.[0-9]+\.[0-9]+)_amd64\.deb", expected_file)
+    if not match or deb.name != expected_file:
+        raise ValueError("Supply the approved KERNOVA Browser package for amd64.")
+    with deb.open("rb") as content:
+        actual_hash = hashlib.file_digest(content, "sha256").hexdigest()
+    if actual_hash != expected_hash or package_fields(deb) != ["kernova-browser", match[1], "amd64"]:
+        raise ValueError("The browser package does not match the approved release.")
+    return match[1]
+
+
+def stage_browser_catalog(conf, suite, version):
+    catalog = (BROWSER / "discover.yml").read_text()
+    catalog = catalog.replace("@SUITE@", suite).replace("@VERSION@", version).encode("utf-8")
+    icon = (BROWSER / "discover-icon.png").read_bytes()
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode="w") as archive:
+        entry = tarfile.TarInfo("kernova-browser.png")
+        entry.size = len(icon)
+        archive.addfile(entry, io.BytesIO(icon))
+
+    names = []
+    for name, data in (("Components-amd64.yml", catalog), ("icons-64x64.tar", stream.getvalue())):
+        (conf / name).write_bytes(data)
+        (conf / (name + ".gz")).write_bytes(gzip.compress(data, mtime=0))
+        names.extend((name, name + ".gz"))
+
+    hook = conf / "export-browser-catalog"
+    hook.write_text(
+        "#!/bin/sh\nset -eu\n"
+        'conf=$(dirname "$0")\n'
+        'mkdir -p "$1/main/dep11"\n'
+        f"for file in {' '.join(names)}; do\n"
+        '    cp -- "$conf/$file" "$1/main/dep11/$file.new"\n'
+        '    printf "main/dep11/%s.new\\n" "$file" >&3\n'
+        "done\n", encoding="ascii")
+    hook.chmod(0o755)
+    return names
+
+
+def build(packages, destination, fingerprint, suite=SUITE, browser=None):
     if not re.fullmatch(r"(?:[A-F0-9]{40}|[A-F0-9]{64})", fingerprint):
         raise ValueError("Use the full primary fingerprint of the release signing key.")
     if destination.exists():
@@ -22,8 +74,7 @@ def build(packages, destination, fingerprint, suite=SUITE):
     found = set()
     versions = set()
     for deb in files:
-        name, version, arch = subprocess.check_output(
-            ["dpkg-deb", "-W", "--showformat=${Package} ${Version} ${Architecture}", deb], text=True).split()
+        name, version, arch = package_fields(deb)
         if name not in expected or name in found or arch != "all":
             raise ValueError(f"Unexpected package or architecture: {deb.name}")
         found.add(name)
@@ -31,21 +82,40 @@ def build(packages, destination, fingerprint, suite=SUITE):
     if found != expected or len(versions) != 1:
         raise ValueError("Supply all KERNOVA packages from one version.")
 
+    browser_version = approved_browser(browser) if browser is not None else None
+    if browser is not None:
+        files.append(browser)
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
         stage = Path(temporary)
         public = stage / "public"
         conf = stage / "conf"
         conf.mkdir()
+        extra_indices = ""
+        catalog_names = []
+        if browser_version:
+            catalog_names = stage_browser_catalog(conf, suite, browser_version)
+            extra_indices = "DebIndices: Packages Release . .gz export-browser-catalog\n"
         (conf / "distributions").write_text(
             f"Origin: KERNOVA\nLabel: KERNOVA\nSuite: {suite}\nCodename: {suite}\n"
             "Architectures: amd64\nComponents: main\nValidFor: 14d\n"
-            f"NotAutomatic: yes\nButAutomaticUpgrades: yes\nSignWith: {fingerprint}\n", encoding="ascii")
+            f"NotAutomatic: yes\nButAutomaticUpgrades: yes\nSignWith: {fingerprint}\n"
+            + extra_indices, encoding="ascii")
         command = ["reprepro", "--basedir", stage, "--outdir", public]
         for deb in files:
             subprocess.run([*command, "--component", "main", "--export=never", "includedeb", suite, deb], check=True)
         subprocess.run([*command, "check", suite], check=True)
         subprocess.run([*command, "export", suite], check=True)
+        dist = public / "dists" / suite
+        release = (dist / "Release").read_text()
+        checksums = release.split("\nSHA256:\n", 1)[-1].splitlines()
+        for name in catalog_names:
+            relative = f"main/dep11/{name}"
+            content = (dist / relative).read_bytes()
+            expected = [hashlib.sha256(content).hexdigest(), str(len(content)), relative]
+            if expected not in (line.split() for line in checksums):
+                raise ValueError(f"Missing AppStream digest in the release index: {relative}")
         gpg = ["gpg", "--batch", "--export-options", "export-minimal"]
         keyring = stage / "signer.gpg"
         keyring.write_bytes(subprocess.check_output([*gpg, "--export", fingerprint]))
@@ -65,12 +135,14 @@ def main():
     parser.add_argument("packages", type=Path)
     parser.add_argument("destination", type=Path)
     parser.add_argument("fingerprint")
+    parser.add_argument("--browser-package", type=Path, help="include the approved optional browser and Discover catalog")
     parser.add_argument("--suite", choices=(SUITE, "kernova-trixie-testing"), default=SUITE)
     args = parser.parse_args()
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         parser.exit(1, "Run as an ordinary release operator.\n")
     try:
-        build(args.packages.resolve(), args.destination.resolve(), args.fingerprint.upper(), args.suite)
+        browser = args.browser_package.resolve() if args.browser_package else None
+        build(args.packages.resolve(), args.destination.resolve(), args.fingerprint.upper(), args.suite, browser)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
 
