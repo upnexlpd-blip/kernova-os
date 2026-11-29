@@ -1,3 +1,10 @@
+kernova-components (0.1.31) trixie; urgency=medium
+
+  * Add voluntary Norpo donation links to the Welcome start page and
+    the proposed Pro edition comparison in English and Macedonian.
+
+ -- KERNOVA OS contributors <maintainers@kernova.invalid>  Sun, 29 Nov 2026 11:33:00 +0100
+
 kernova-components (0.1.30) trixie; urgency=medium
 
   * Redesign KERNOVA AI with compact typography, modern Markdown chat with

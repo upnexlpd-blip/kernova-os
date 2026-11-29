@@ -135,6 +135,34 @@ class WelcomeQtTests(unittest.TestCase):
             ):
                 welcome.main()
 
+    def test_donations_open_the_selected_project_only_on_click(self):
+        for locale_name in ("en_US", "mk_MK"):
+            with self.subTest(locale=locale_name), patch.object(
+                welcome.QDesktopServices, "openUrl", return_value=True
+            ) as open_url:
+                window = self.window(locale_name)
+                navigation = window.findChild(QListWidget)
+                pages = window.findChild(QStackedWidget)
+                for page, url in (
+                    ("start", "https://kernova-os.com/donate#support-tiers"),
+                    ("pro", "https://kernova-os.com/donate?project=pro#support-tiers"),
+                ):
+                    navigation.setCurrentRow(welcome.PAGES.index(page))
+                    open_url.assert_not_called()
+                    button = self.button(pages.currentWidget(), window.t("donate"))
+                    self.assertTrue(button.isVisible())
+                    self.assertTrue(button.focusPolicy() & Qt.FocusPolicy.TabFocus)
+                    self.assertEqual(button.accessibleDescription(), window.t("donate_hint"))
+                    button.click()
+                    self.assertEqual(open_url.call_args.args[0].toString(), url)
+                    open_url.assert_called_once()
+                    open_url.reset_mock()
+                open_url.return_value = False
+                with patch.object(welcome.QMessageBox, "warning") as warning:
+                    button.click()
+                    warning.assert_called_once_with(window, window.t("donate"), window.t("donate_link_failed", url=url))
+                window.close()
+
     def test_phone_sharing_starts_only_when_requested(self):
         for locale_name in ("en_US", "mk_MK"):
             with self.subTest(locale=locale_name), patch(

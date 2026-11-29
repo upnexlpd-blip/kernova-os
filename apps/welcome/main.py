@@ -153,6 +153,8 @@ class WelcomeWindow(QWidget):
                 scroll.setObjectName("proScroll")
                 panel.setObjectName("proPage")
                 build_comparison(layout)
+                layout.addWidget(label(self.t("pro_donation_note")))
+                self.add_donation_button(layout, "https://kernova-os.com/donate?project=pro#support-tiers")
             else:
                 layout.addWidget(heading(page_name, 1.35))
                 getattr(self, f"build_{page}")(layout)
@@ -231,8 +233,22 @@ class WelcomeWindow(QWidget):
         phone = QPushButton(self.t("connect_phone"))
         phone.clicked.connect(self.show_phone_options)
         layout.addWidget(phone, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.add_donation_button(layout, "https://kernova-os.com/donate#support-tiers")
         layout.addWidget(label(self.t("installation_reporting_intro")))
         self.add_registration_action(layout)
+
+    def add_donation_button(self, layout: QVBoxLayout, url: str):
+        button = QPushButton(self.t("donate"))
+        hint = self.t("donate_hint")
+        button.setToolTip(hint)
+        button.setAccessibleDescription(hint)
+
+        def open_donation_page():
+            if not QDesktopServices.openUrl(QUrl(url)):
+                QMessageBox.warning(self, self.t("donate"), self.t("donate_link_failed", url=url))
+
+        button.clicked.connect(open_donation_page)
+        layout.addWidget(button, alignment=Qt.AlignmentFlag.AlignLeft)
 
     def show_phone_options(self):
         dialog = QDialog(self)
