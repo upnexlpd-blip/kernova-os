@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'">
+  <title>KERNOVA Browser</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="wallpapers.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-kernova" viewBox="0 0 40 40"><path fill="currentColor" stroke="none" d="M20 2 27 13 20 18 13 13Z"/><path fill="currentColor" stroke="none" opacity=".78" d="m38 20-11 7-5-7 5-7Z"/><path fill="currentColor" stroke="none" opacity=".6" d="m20 38-7-11 7-5 7 5Z"/><path fill="currentColor" stroke="none" opacity=".88" d="M2 20 13 13l5 7-5 7Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol>
+    <symbol id="i-forward" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7M17 12H3"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6.1 6.2A8 8 0 0 1 19 8l1 4M4 12l1 4a8 8 0 0 0 12.9 1.8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a17 17 0 0 1 0 18 17 17 0 0 1 0-18Z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9Z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4ZM20 2v4M18 4h4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10A9 9 0 1 1 4 17M12 7v5l3 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-page" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-attach" viewBox="0 0 24 24"><path d="m8 12 6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-9-9l9-9M5 15l9-9a2 2 0 0 1 3 3l-9 9a2 2 0 0 1-3-3Z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m12 19 0-14M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0M16 8l1-1a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2m-3.2-7.8-1.4 1.4M5.6 18.4l-1.4 1.4m0-15.6 1.4 1.4m12.8 12.8 1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-wallpaper" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="15.5" cy="9" r="1.5"/><path d="m3 16 5-5 5 5 3-3 5 5"/></symbol>
+  </svg>
+
+  <div id="browser-shell">
+    <header class="tab-bar">
+      <div class="chrome-brand" title="KERNOVA Browser"><svg class="brand-mark" aria-hidden="true"><use href="#i-kernova"/></svg></div>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Browser tabs"><span class="starting-label">Starting KERNOVA…</span></div>
+      <button id="new-tab" class="icon-button new-tab" aria-label="New tab" title="New tab (Ctrl+T)"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    </header>
+
+    <div class="navigation-bar">
+      <div class="navigation-controls">
+        <button id="go-back" class="icon-button" aria-label="Go back" title="Back (Alt+Left)" disabled><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+        <button id="go-forward" class="icon-button" aria-label="Go forward" title="Forward (Alt+Right)" disabled><svg class="icon" aria-hidden="true"><use href="#i-forward"/></svg></button>
+        <button id="reload" class="icon-button" aria-label="Reload page" title="Reload (Ctrl+R)" disabled><svg class="icon" aria-hidden="true"><use id="reload-symbol" href="#i-reload"/></svg></button>
+      </div>
+      <form id="address-form" class="address-form" role="search" aria-label="Navigate or search the web">
+        <svg class="icon address-icon" aria-hidden="true"><use id="address-symbol" href="#i-search"/></svg>
+        <input id="address" type="text" aria-label="Website address or web search" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" inputmode="url">
+        <button id="bookmark-page" class="icon-button" type="button" aria-label="Bookmark this page" title="Bookmark page (Ctrl+D)" disabled><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button>
+      </form>
+      <button id="toggle-ai" class="ai-toggle" aria-label="Open AI sidebar" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>Ask AI</span></button>
+      <button id="open-settings" class="icon-button" aria-label="Open browser settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+    </div>
+
+    <div id="notice" class="notice" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span id="notice-text"></span><button id="dismiss-notice" class="icon-button" aria-label="Dismiss notification"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+
+    <main id="browser-body" class="browser-body">
+      <section id="page-region" class="page-region" aria-label="Current browser page">
+        <div id="page-slot" class="page-slot" aria-label="Website content"></div>
+        <div id="home-view" class="home-view" hidden>
+          <canvas id="home-wallpaper" aria-hidden="true"></canvas>
+          <div class="home-inner">
+            <h1><svg class="brand-mark" aria-hidden="true"><use href="#i-kernova"/></svg>KERNOVA</h1>
+            <form id="home-search-form" class="home-search-form" role="search" aria-label="Search the web">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="home-search" type="text" aria-label="Search the web or enter a URL" placeholder="Search Google or enter a URL" autocomplete="off" spellcheck="false">
+              <button type="submit" class="home-search-submit" aria-label="Search" title="Search"><svg class="icon" aria-hidden="true"><use href="#i-forward"/></svg></button>
+            </form>
+            <div class="home-shortcuts" role="group" aria-label="New tab shortcuts">
+              <button data-navigate="https://www.wikipedia.org"><span><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></span>Wikipedia</button>
+              <button data-navigate="Latest technology news"><span><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg></span>Tech news</button>
+              <button data-navigate="Weather today"><span><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span>Weather</button>
+              <button id="home-bookmarks"><span><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span>Bookmarks</button>
+            </div>
+          </div>
+          <div id="wallpaper-tools" class="wallpaper-tools">
+            <div id="wallpaper-picker" class="wallpaper-picker" role="group" aria-label="New tab backgrounds" hidden>
+              <strong>Background</strong>
+              <div class="wallpaper-options">
+                <button type="button" data-wallpaper="default" aria-pressed="true"><span class="wallpaper-swatch" aria-hidden="true"></span>Default</button>
+                <button type="button" data-wallpaper="space" aria-pressed="false"><span class="wallpaper-swatch" aria-hidden="true"></span>Space</button>
+                <button type="button" data-wallpaper="nature" aria-pressed="false"><span class="wallpaper-swatch" aria-hidden="true"></span>Nature</button>
+                <button type="button" data-wallpaper="city" aria-pressed="false"><span class="wallpaper-swatch" aria-hidden="true"></span>City</button>
+              </div>
+              <label class="wallpaper-motion"><input type="checkbox" id="wallpaper-motion" checked> Animate wallpaper</label>
+            </div>
+            <button id="choose-wallpaper" class="choose-wallpaper" type="button" aria-controls="wallpaper-picker" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-wallpaper"/></svg>Change background</button>
+          </div>
+        </div>
+        <div id="page-error" class="page-error" hidden><span class="empty-symbol"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></span><h1>This page couldn’t be opened.</h1><p id="page-error-message"></p><p id="page-error-url" class="page-error-url"></p><button id="retry-page" class="primary-button"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg>Try again</button></div>
+        <div id="bridge-error" class="bridge-error" role="alert" hidden><svg class="brand-mark" aria-hidden="true"><use href="#i-kernova"/></svg><h1>Open KERNOVA Browser.</h1><p>This interface runs inside the desktop app. Launch KERNOVA Browser to browse the web and connect your local AI.</p></div>
+      </section>
+
+      <aside id="side-panel" class="side-panel" aria-label="Browser sidebar" hidden>
+        <header class="panel-header">
+          <div><span class="panel-mark"><svg class="brand-mark" aria-hidden="true"><use href="#i-kernova"/></svg></span><strong>KERNOVA</strong></div>
+          <button id="close-panel" class="icon-button" aria-label="Close sidebar" title="Close sidebar"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </header>
+        <nav class="panel-tabs" role="tablist" aria-label="Sidebar sections">
+          <button data-panel="ask" role="tab" aria-selected="true" aria-controls="panel-ask"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Ask</button>
+          <button data-panel="saved" role="tab" aria-selected="false" aria-controls="panel-saved"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Saved</button>
+          <button data-panel="history" role="tab" aria-selected="false" aria-controls="panel-history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>History</button>
+          <button data-panel="settings" role="tab" aria-selected="false" aria-controls="panel-settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Settings</button>
+        </nav>
+
+        <section id="panel-ask" class="panel-view ask-view" role="tabpanel" aria-label="Ask AI">
+          <div class="ai-toolbar">
+            <button id="model-badge" class="model-badge" title="Choose a local model in Settings">
+              <span id="ai-status-dot" class="status-dot" aria-hidden="true"></span>
+              <span id="model-badge-text">Ollama</span>
+              <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+            <span id="model-local-label" class="model-local-label" hidden>On device</span>
+            <button id="clear-chat" class="icon-button" aria-label="Clear conversation" title="Clear conversation" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+          </div>
+          <div id="ai-offline" class="ai-offline"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><div><strong id="ai-offline-title">Start Ollama on this computer.</strong><p id="ai-offline-copy">Normal browsing and web search are ready. Connect a local model whenever you want to ask AI.</p><button id="check-ollama" class="text-button">Check connection</button></div></div>
+          <div id="messages" class="messages">
+            <div id="chat-empty" class="chat-empty">
+              <span class="empty-symbol"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+              <h2>How can I help?</h2>
+              <p>Ask a question or add the current page for context.</p>
+              <div class="prompt-starters" role="group" aria-label="Prompt starters">
+                <button type="button" data-prompt="Explain [topic] in simple terms."><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Explain a topic</button>
+                <button type="button" data-prompt="Help me draft a message to [recipient]."><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg>Draft a message</button>
+              </div>
+            </div>
+            <div id="message-list" role="log" aria-label="AI conversation" aria-relevant="additions text"></div>
+            <div id="ai-working" class="ai-working" role="status" hidden><span class="working-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Thinking…</span></div>
+          </div>
+          <div id="ai-error" class="ai-error" role="alert" hidden></div>
+          <form id="ask-form" class="ask-form">
+            <div class="ask-input-wrap">
+              <div id="page-context" class="page-context" hidden>
+                <span class="attachment-mark"><svg class="icon" aria-hidden="true"><use href="#i-page"/></svg></span>
+                <div class="context-details">
+                  <span id="context-size" class="context-label"></span>
+                  <button id="context-url" class="context-url" type="button"></button>
+                </div>
+                <button id="clear-page" class="icon-button" type="button" aria-label="Remove attached page" title="Remove attachment"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </div>
+              <textarea id="ask-input" aria-label="Message your local AI" aria-describedby="ask-help" placeholder="Ask your local AI…" rows="2"></textarea>
+              <div class="composer-actions">
+                <button type="button" id="capture-page" class="attach-page" title="Read the current page and attach its text to this chat"><svg class="icon" aria-hidden="true"><use href="#i-attach"/></svg>Use current page</button>
+                <button id="send-ask" class="send-ask" type="submit" aria-label="Send message" title="Send message" disabled><svg class="icon" aria-hidden="true"><use id="send-symbol" href="#i-send"/></svg></button>
+              </div>
+            </div>
+            <p id="ask-help" class="ask-help">Enter to send · Shift + Enter for a new line</p>
+          </form>
+        </section>
+
+        <section id="panel-saved" class="panel-view scroll-panel" role="tabpanel" aria-label="Saved bookmarks" hidden><div class="panel-heading"><h2>Bookmarks</h2></div><div id="bookmarks-list" class="workspace-list"></div><div id="bookmarks-empty" class="panel-empty"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><h3>No bookmarks yet.</h3><p>Use the star in the address bar to save the current page.</p></div></section>
+
+        <section id="panel-history" class="panel-view scroll-panel" role="tabpanel" aria-label="Browsing history" hidden><div class="panel-heading"><h2>History</h2></div><div class="history-actions"><span id="history-count"></span><button id="clear-history" class="text-button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear history</button></div><div id="history-list" class="workspace-list"></div><div id="history-empty" class="panel-empty"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg><h3>No browsing history yet.</h3></div></section>
+
+        <section id="panel-settings" class="panel-view scroll-panel" role="tabpanel" aria-label="Browser settings" hidden>
+          <div class="panel-heading"><h2>Settings</h2></div>
+          <div class="settings-group"><h3>Browsing</h3><label class="setting-label" for="search-engine">Search engine</label><div class="select-wrap"><select id="search-engine"><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></div><p class="setting-help">Address-bar and new-tab searches work without AI.</p><span class="setting-label">Appearance</span><div class="theme-options"><button id="theme-dark" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>Dark</button><button id="theme-light" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>Light</button></div></div>
+          <div class="settings-group"><div class="settings-group-heading"><h3>Local AI</h3><span id="settings-ai-status" class="connection-label">Not connected</span></div><label class="setting-label" for="model-select">Ollama model</label><div class="select-wrap"><select id="model-select" disabled><option value="">No local models found</option></select><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></div><p id="model-help" class="setting-help">Start Ollama on this computer, then refresh your model list.</p><button id="settings-check-ollama" class="secondary-button"><svg class="icon" aria-hidden="true"><use href="#i-reload"/></svg>Refresh connection</button></div>
+          <div class="settings-group privacy-group"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><h3>You decide what to share.</h3><p>Page text is attached only when you click “Use current page”. Opening a website never starts an AI conversation.</p><p>Bookmarks and history are stored on this computer.</p></div>
+        </section>
+      </aside>
+    </main>
+
+    <section id="downloads" class="downloads" aria-label="Downloads" hidden><div class="downloads-title"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Downloads</div><div id="download-list" class="download-list"></div></section>
+  </div>
+</body>
+</html>

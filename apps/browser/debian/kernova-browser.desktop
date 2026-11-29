@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=KERNOVA Browser
+Comment=Browse the web with an optional local AI assistant
+Exec=kernova-browser
+Icon=kernova-browser
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;

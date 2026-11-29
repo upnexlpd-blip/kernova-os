@@ -1,0 +1,73 @@
+name: KERNOVA Browser Linux
+
+on:
+  push:
+    branches: ['browser-release/**', main]
+    paths: ['apps/browser/**', '.github/workflows/browser-linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: apps/browser
+    env:
+      KERNOVA_TEST_OFFLINE_OLLAMA: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/browser/package-lock.json
+      - name: Install dependencies and check JavaScript
+        run: |
+          npm ci
+          npm test
+          npm run check
+      - name: Build the amd64 package
+        id: package
+        run: |
+          bash scripts/build-deb.sh
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install the package and virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ./release/*/kernova-browser_*_amd64.deb xvfb xauth xdotool openbox desktop-file-utils
+          desktop-file-validate /usr/share/applications/kernova-browser.desktop
+          test "$(stat -c '%u:%g:%a' /opt/kernova-browser/chrome-sandbox)" = '0:0:4755'
+      - name: Exercise sandboxed Chromium on a virtual display
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -euc '
+            openbox >/tmp/kernova-test-openbox.log 2>&1 &
+            trap "kill $! 2>/dev/null || true" EXIT
+            npm run test:native
+          '
+      - name: Launch the installed executable
+        run: |
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24' bash -euc '
+            profile=$(mktemp -d)
+            kernova-browser --user-data-dir="$profile" >"$profile/run.log" 2>&1 &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true; cat \"$profile/run.log\"" EXIT
+            window=$(timeout 30 xdotool search --sync --onlyvisible --pid "$pid" --name "KERNOVA Browser")
+            xdotool getwindowname "$window" | grep -F "KERNOVA Browser"
+            kill -0 "$pid"
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernova-browser-linux-amd64
+          path: |
+            apps/browser/release/${{ steps.package.outputs.version }}/kernova-browser_*_amd64.deb
+            apps/browser/release/${{ steps.package.outputs.version }}/SHA256SUMS
+          if-no-files-found: error

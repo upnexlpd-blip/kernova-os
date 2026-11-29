@@ -1,0 +1,117 @@
+# KERNOVA Browser + AI
+
+A desktop developer preview with real Chromium-backed browser tabs and an optional Ollama sidebar. The interface is English. It runs separately from the hosted KERNOVA Search website.
+
+## Everyday browsing
+
+- The tab strip shares the top row with the native Windows controls. The New Tab page has a centered search field and shortcuts.
+- Select **Change background** in the lower-right corner of New Tab. Space, Nature and City are animated artwork rendered by the browser. Choose **Default** for the standard background. Animation can be paused and follows the system's reduced-motion preference.
+- Enter a web address or ordinary search in the address bar. Search opens Google, or DuckDuckGo if selected in Settings, inside a KERNOVA tab. It never invokes an AI model.
+- Supported links requesting a new window open in KERNOVA. Foreground links select the new tab. Background links leave the current tab and its focus in place.
+- The browser supports independent tabs, Back, Forward, Reload, local bookmarks, local history, and download save dialogs.
+- When a website warns about unsaved changes, choose **Stay** to keep the tab and form intact or **Leave** to close it. Closing the browser checks all open tabs before closing any of them.
+- The sidebar starts closed. Open it with **Ask AI**, **Settings**, or the **Bookmarks** shortcut on a new tab.
+- In **Ask**, prompt starters fill an editable draft. The composer shows an attached page next to the message before you send it.
+- Browsing and search continue to work when Ollama is stopped or no model is installed. An internet connection is still required for websites and search engines.
+
+## Run from source
+
+Install Node.js 22.12 or newer. In this directory:
+
+```sh
+npm ci
+npm start
+```
+
+The first install downloads the pinned Electron runtime for your operating system. Run the browser as a normal desktop user with Chromium's sandbox enabled. Do not use `--no-sandbox`.
+
+## Optional AI on this computer
+
+1. Install Ollama from its official website, https://ollama.com/download.
+2. Install the default local model:
+
+   ```sh
+   ollama pull qwen3:8b
+   ```
+
+3. For strictly local inference, set `OLLAMA_NO_CLOUD=1` in Ollama's service environment, or set `"disable_ollama_cloud": true` in its `server.json` configuration, and restart Ollama. A localhost API alone does not guarantee that an externally configured model alias never routes to a cloud provider.
+4. Keep Ollama's API on its default loopback address, `127.0.0.1:11434`. This desktop app requires no hosted gateway, API key, permissive CORS rule, or public Ollama port.
+5. Open Settings in KERNOVA and select **Refresh models**, then an installed local model.
+6. Ask a question in the separate AI composer. Responses stream while browser tabs remain usable. **Stop** cancels the current answer.
+
+**Use current page** attaches a snapshot of the current page's readable text. It does not automatically send a chat request. Only an explicit question invokes the model. The attachment is shown in the panel and cleared when its page navigates or when you remove it. Page extraction excludes form controls and editable areas, reads only the main document, and is capped at 12,000 characters. It is not a PDF, image or embedded-frame reader.
+
+Each answer created using a page snapshot keeps the original page title and URL for this session. Its **[1]** source button opens a new KERNOVA tab, including after you clear the live attachment or navigate away.
+
+Answers are informational and may contain mistakes. The assistant has no browsing action, shell, file, purchase, login, or message-sending tools. It cannot automatically follow instructions embedded in a webpage. Model instructions distinguish page text from trusted app instructions; citations should still be checked against the page.
+
+## Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl/Cmd + L | Focus address bar |
+| Ctrl/Cmd + T | New tab |
+| Ctrl/Cmd + W | Close tab |
+| Ctrl + Tab / Ctrl + Shift + Tab | Next / previous tab |
+| Alt + Left / Right | Back / forward |
+| Ctrl/Cmd + R | Reload |
+| Ctrl/Cmd + D | Save current page |
+| Ctrl/Cmd + Shift + A | Toggle AI sidebar |
+
+## Install on KERNOVA OS or Debian 13 amd64
+
+Download `kernova-browser_0.1.4_amd64.deb` and `SHA256SUMS` from the [Linux browser release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4). In the download directory:
+
+```sh
+sha256sum -c SHA256SUMS
+sudo apt install ./kernova-browser_0.1.4_amd64.deb
+```
+
+Open **KERNOVA Browser** from the application menu. An older version installed from a Debian package upgrades in place.
+
+## Build a Linux package or portable preview
+
+```sh
+bash scripts/build-deb.sh
+npm run package -- --platform=win32
+npm run package -- --platform=linux
+```
+
+The Debian build requires an amd64 Linux build host with Node.js, npm and dpkg. Run `npm ci` before packaging. Outputs are under `release/<version>/`. Portable builds should stay together in their extracted application folder.
+
+## Data and boundaries
+
+The trusted application shell and ordinary websites have separate Electron sessions. Websites have no Node.js integration, no preload bridge, and no access to the app's privileged commands. Chromium sandboxing, context isolation, web security and certificate checks remain enabled. The app never opens arbitrary operating-system protocol handlers.
+
+History, saved pages, settings and normal website cookies live in Electron's user-data directory on this device. AI conversations, their source metadata and page snapshots live in session memory. Ollama's logging and configuration are independent. Ordinary search terms go to the selected search engine. Webpage text enters an AI request after you attach the page and send a question.
+
+## Preview limits
+
+This preview supports HTTP and HTTPS main-frame destinations. Some specialized sign-in popups and non-web links are unsupported. Camera, microphone, location, notifications and screen capture are denied. Unsaved-change warnings depend on the page using Chromium's `beforeunload` mechanism and an orderly browser close. Preview limits include account sync, a password manager, extensions, incognito windows, automatic updates, installer signing and guaranteed DRM support.
+
+Ollama is optional and must already run on this machine with an installed local model. It is not bundled or downloaded by KERNOVA. One AI answer runs at a time, with bounded input/output and a 90-second deadline. The software does not promise a particular generation speed or concurrent-user capacity.
+
+## Verification
+
+```sh
+npm test
+npm run check
+npm run test:native
+```
+
+The 16 unit tests cover navigation, persistence and Ollama transport. The native suite uses a disposable profile and a loopback website in a real Electron window. Set `KERNOVA_TEST_OFFLINE_OLLAMA=1` to simulate a failed model lookup, or use `KERNOVA_TEST_LIVE_OLLAMA=1` and optionally `KERNOVA_TEST_OLLAMA_MODEL` to run real inference against an installed local model.
+
+Version 0.1.1 was tested on Windows 11 Pro x64 with Electron 45.5.0 and sandboxing enabled. Tests covered tab and window close cancellation, POST/referrer/opener behavior, native view bounds, history navigation, focus, bookmarks, stored settings, downloads and denied device permissions. The portable package was launched on Windows. An ordinary banner click, a middle click, Ctrl+Enter, the unsaved-changes dialog and the native Save and Cancel download controls were exercised in that package.
+
+The installed `qwen2.5-coder:7b` model streamed through the native sidebar. Stop, browsing during inference, a missing-model response and internal answer-source opening were observed. The 90-second deadline was verified by stalling delivery after the first bytes from the real Ollama connection. The search test checked both engine destinations and counted zero chat requests across searches, navigation and capture. See [CODEX_HANDOFF.md](../CODEX_HANDOFF.md) for test boundaries and remaining checks.
+
+## Official technical references
+
+- https://www.electronjs.org/docs/latest/api/web-contents-view
+- https://www.electronjs.org/docs/latest/tutorial/security
+- https://www.electronjs.org/docs/latest/api/navigation-history
+- https://www.electronjs.org/docs/latest/api/structures/window-open-handler-response
+- https://docs.ollama.com/api/chat
+- https://docs.ollama.com/faq
+
+Electron and bundled Chromium components retain their upstream licenses and notices in portable builds. The KERNOVA application code in this project is provided as a development deliverable; no upstream branding or affiliation is implied.

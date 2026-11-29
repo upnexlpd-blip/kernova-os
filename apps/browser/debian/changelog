@@ -1,0 +1,7 @@
+kernova-browser (0.1.4) trixie; urgency=medium
+
+  * Package the Chromium-based KERNOVA Browser for Linux amd64.
+  * Add the New Tab background picker and animated Space, Nature and City scenes.
+  * Keep the selected background and motion preference in the browser profile.
+
+ -- KERNOVA OS contributors <maintainers@kernova.invalid>  Sun, 29 Nov 2026 23:00:00 +0100
