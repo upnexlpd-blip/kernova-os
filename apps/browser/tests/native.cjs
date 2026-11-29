@@ -458,7 +458,7 @@ let finished = false;
 app.on('will-quit', event => { if (!finished) event.preventDefault(); });
 const watchdog = setTimeout(() => { console.error('Native acceptance exceeded its deadline'); app.exit(1); }, 240000);
 run().then(() => {
-  console.log(`PASS native Windows desktop checks, Electron ${process.versions.electron}; ${chatRequests} Ollama chat requests`);
+  console.log(`PASS native ${process.platform}/${process.arch} desktop checks, Electron ${process.versions.electron}; ${chatRequests} Ollama chat requests`);
   finished = true;
   clearTimeout(watchdog);
   server.close();
