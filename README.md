@@ -12,7 +12,7 @@ Start with the [quick start guide](START_HERE.md). See the [project status](STAT
 
 ## KERNOVA Browser for Linux
 
-The [KERNOVA Browser developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4) is a separate amd64 application package for Debian 13 and KERNOVA OS. The 0.1.4 update adds live New Tab backgrounds and a **Change background** button in the lower-right corner. [Source and installation guide](apps/browser/README.md)
+The [KERNOVA Browser developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4) is a separate amd64 application package for Debian 13 and KERNOVA OS. The 0.1.4 update adds live New Tab backgrounds and a **Change background** button in the lower-right corner. [Source and installation guide](apps/browser/README.md) · [Three Linux screenshots](apps/browser/README.md#linux-screenshots)
 
 ## First build
 

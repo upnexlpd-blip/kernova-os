@@ -2,6 +2,22 @@
 
 A desktop developer preview with real Chromium-backed browser tabs and an optional Ollama sidebar. The interface is English. It runs separately from the hosted KERNOVA Search website.
 
+## Linux screenshots
+
+Captured from the installed KERNOVA Browser 0.1.4 developer preview in a Debian 13 amd64 QEMU guest. The optional Ollama service was offline during the captures.
+
+**Nature New Tab** with the Yosemite photograph and the background control in the lower-right corner.
+
+![KERNOVA Browser New Tab with Yosemite at sunset](../../docs/evidence/browser-0.1.4/01-nature-new-tab.jpg)
+
+**Space background picker** with the photograph from the ISS and wallpaper motion paused.
+
+![KERNOVA background picker with Space selected and animation paused](../../docs/evidence/browser-0.1.4/02-space-wallpaper-picker.jpg)
+
+**City and the local AI sidebar** with an editable prompt and browsing controls still available.
+
+![KERNOVA Browser showing the New York skyline with the Ollama sidebar open](../../docs/evidence/browser-0.1.4/03-city-local-ai-sidebar.jpg)
+
 ## Everyday browsing
 
 - The tab strip shares the top row with the native Windows controls. The New Tab page has a centered search field and shortcuts.
