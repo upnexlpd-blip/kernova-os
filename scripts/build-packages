@@ -49,7 +49,8 @@ def main():
                     "apps/ai/*.py", "apps/ai/catalog.json", "apps/ai/locales/*.json",
                     "apps/integration/kernova-weather", "apps/integration/kernova-weather-panel", "apps/integration/kernova-crypto", "apps/adaptive/*.py", "apps/crypto/*.py", "apps/crypto/icons/*",
                     "apps/torrent/kernova-torrent", "apps/torrent/transfers.py", "apps/torrent/queue_state.py",
-                    "apps/integration/*.desktop",
+                    "apps/integration/*.desktop", "apps/integration/kernova-pro-backup.service",
+                    "apps/integration/kernova-pro-backup.timer",
                     "apps/performance/*.py", "apps/welcome/*.py", "apps/welcome/locales/*.json",
                     "apps/welcome/icons/*"):
         matches = sorted(ROOT.glob(pattern))
