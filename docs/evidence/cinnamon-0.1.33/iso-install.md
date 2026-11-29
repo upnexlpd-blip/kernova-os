@@ -18,3 +18,11 @@ The first boot test found that Debian's live-config left SDDM's autologin sessio
 | Graphical theme switching | Opened KERNOVA Appearance from the Cinnamon menu, applied Ohrid and clicked [Nemo](iso-installed-ohrid.png) and [Appearance](iso-installed-appearance-active.png) on the panel. The focused state moved to each application. |
 
 QEMU used WHPX on Windows, with no network interfaces attached to the install VM. Secure Boot key enforcement and physical hardware were outside these runtime checks. The source suite finished with 135 passes and one skip.
+
+## Persistence and stable Discover upgrade
+
+After a cold restart of the installed disk, SDDM remembered the Cinnamon session and [Paper retained its panel, wallpaper and left-side controls](iso-paper-appearance-after-reboot.png). Restore previous was available after signing in again. The same account then opened the [installed Plasma Wayland desktop](iso-installed-plasma-wayland.png).
+
+A disposable copy of the installed disk was set to the seven authenticated 0.1.32 packages. In Plasma Wayland, Discover [offered all seven 0.1.33 updates](iso-discover-updates.png). **Update All** completed and Discover [reported Up to date](iso-discover-upgrade-state.png). The [package query and audit](iso-discover-installed-versions.png) confirmed all seven at 0.1.33 with no dpkg issues.
+
+The signed [stable publisher](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46268789137) published the [APT archive snapshot](https://github.com/upnexlpd-blip/kernova-linux/commit/f0c8168b70ac2ad8f3c4174c61d382c40421429b). An independent download verified the InRelease signature against the archive key, the signed package index, and every package SHA-256 against the tested ISO manifest.
