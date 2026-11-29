@@ -7,7 +7,9 @@ uid="$(id -u "$account")"
 userhome="$(getent passwd "$account" | cut -d: -f6)"
 runtime="/run/user/$uid"
 as_user() {
-    sudo -u "$account" env HOME="$userhome" XDG_RUNTIME_DIR="$runtime" \
+    sudo -u "$account" env -i HOME="$userhome" USER="$account" LOGNAME="$account" PATH=/usr/bin:/bin LANG=C.UTF-8 \
+        XDG_CONFIG_HOME="$userhome/.config" XDG_STATE_HOME="$userhome/.local/state" \
+        XDG_DATA_HOME="$userhome/.local/share" XDG_RUNTIME_DIR="$runtime" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime/bus" "$@"
 }
 svc=kernova-pro-backup.service
@@ -25,6 +27,7 @@ for i in {1..30}; do
     if as_user systemctl --user show-environment >/dev/null 2>&1; then break; fi
     sleep 1
 done
+as_user systemctl --user import-environment HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME
 as_user systemctl --user daemon-reload
 as_user systemd-analyze --user verify "/usr/lib/systemd/user/$timer" "/usr/lib/systemd/user/$svc"
 as_user systemd-analyze calendar --iterations=2 daily
