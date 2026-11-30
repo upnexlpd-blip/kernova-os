@@ -17,21 +17,25 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     outputs:
+      source: ${{ steps.check.outputs.source }}
       version: ${{ steps.check.outputs.version }}
       revision: ${{ steps.check.outputs.revision }}
       needed: ${{ steps.check.outputs.needed }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: browser/chromium-linux
           persist-credentials: false
       - id: check
         name: Resolve the new official Stable tag
         shell: bash
         run: |
           set -euo pipefail
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           metadata=$(python3 apps/browser/chromium/stable.py)
           version=$(jq -er .version <<< "$metadata")
           revision=$(jq -er .revision <<< "$metadata")
+          echo "Chromium Stable $version at $revision" >> "$GITHUB_STEP_SUMMARY"
           status=0
           git ls-remote --exit-code origin "refs/tags/kernova-chromium-$version" >/dev/null || status=$?
           case "$status" in
@@ -41,9 +45,36 @@ jobs:
           esac
           printf 'version=%s\nrevision=%s\nneeded=%s\n' "$version" "$revision" "$needed" >> "$GITHUB_OUTPUT"
 
-  build-and-test:
+  track:
     needs: upstream
-    if: needs.upstream.outputs.needed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      source: ${{ steps.pin.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.upstream.outputs.source }}
+      - id: pin
+        name: Record the official Chromium tag in the development branch
+        env:
+          VERSION: ${{ needs.upstream.outputs.version }}
+          REVISION: ${{ needs.upstream.outputs.revision }}
+        run: |
+          set -euo pipefail
+          pin=apps/browser/chromium/upstream.json
+          if ! jq -e --arg v "$VERSION" --arg r "$REVISION" '.version == $v and .revision == $r' "$pin" >/dev/null; then
+            jq -n --arg v "$VERSION" --arg r "$REVISION" '{version: $v, revision: $r}' > "$pin"
+            git add -- "$pin"
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Track Chromium Stable $VERSION"
+            git push origin HEAD:refs/heads/browser/chromium-linux
+          fi
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build-and-test:
+    needs: [upstream, track]
+    if: needs.upstream.outputs.needed == 'true' && vars.KERNOVA_CHROMIUM_RUNNER == 'kernova-chromium'
     runs-on: [self-hosted, linux, x64, kernova-chromium]
     timeout-minutes: 1100
     env:
@@ -52,6 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.track.outputs.source }}
           persist-credentials: false
       - name: Compile Chromium and package the integrated browser
         run: bash apps/browser/chromium/build-linux.sh "$HOME/kernova-chromium-builder"
@@ -82,11 +114,12 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [upstream, build-and-test]
+    needs: [upstream, track, build-and-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     env:
+      PORT_SOURCE: ${{ needs.track.outputs.source }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.upstream.outputs.version }}
@@ -105,7 +138,7 @@ jobs:
           grep -Fx "Chromium revision: $REVISION" CHROMIUM_SOURCE.txt
           grep -Fx "Chromium version: $VERSION" CHROMIUM_SOURCE.txt
           gh release create "kernova-chromium-$VERSION" \
-            --target "$GITHUB_SHA" --prerelease \
+            --target "$PORT_SOURCE" --prerelease \
             --title "KERNOVA Browser · Chromium $VERSION for Linux" \
             --notes "Built directly from Chromium $REVISION. The installed package passed the sandboxed Linux smoke test for the wallpaper and local Ollama sidebar." \
             "./kernova-chromium_${VERSION}-1_amd64.deb" ./CHROMIUM_SOURCE.txt ./SHA256SUMS

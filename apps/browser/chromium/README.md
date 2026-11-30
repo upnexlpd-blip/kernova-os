@@ -35,4 +35,6 @@ The native smoke test loads the browser's own WebUI, decodes a bundled photo, pa
 
 ## Stable updates
 
-[The GitHub Actions workflow](../../../.github/workflows/chromium-stable-linux.yml) checks the official Stable feed every ten minutes and resolves the upstream Git tag to a commit. A dedicated Linux amd64 runner labeled `kernova-chromium` builds and installs the package in its guest. The publish job receives only checksum-verified output from a successful native run. The schedule takes effect on the repository's default branch once the runner is registered. This publishes GitHub package updates. The KERNOVA OS APT distribution and the Electron preview have independent release channels.
+The [GitHub Actions workflow on main](https://github.com/upnexlpd-blip/kernova-os/actions/workflows/chromium-stable-linux.yml) is scheduled every ten minutes. It reads Google's Stable feed, resolves the corresponding Chromium Git tag, and updates the version and revision in this branch when they change. GitHub controls actual scheduling times.
+
+To enable automatic binary builds, register the dedicated Linux amd64 build runner with the label `kernova-chromium` and set the repository variable `KERNOVA_CHROMIUM_RUNNER` to that label. The build checks out the recorded development commit. It publishes a separate GitHub prerelease only after compiling, installing and exercising the sandboxed browser. KERNOVA's signed APT channel distributes the Electron preview separately.
