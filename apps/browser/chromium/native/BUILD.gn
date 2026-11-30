@@ -40,6 +40,7 @@ source_set("toolbar") {
     "//chrome/app:generated_resources",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/side_panel",
+    "//chrome/browser/ui/side_panel:side_panel_views_dependent",
     "//chrome/browser/ui/views/side_panel",
     "//chrome/browser/ui/webui/top_chrome",
     "//skia",
