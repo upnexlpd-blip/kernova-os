@@ -32,6 +32,15 @@ test('persisted browser state is bounded and malformed or unsafe history is disc
   assert.equal(clean.bookmarks[0].url,'https://example.com/');
 });
 
+test('appearance settings migrate and invalid local bookmark icons are discarded', () => {
+  const legacy = sanitizeStore({settings:{theme:'light'}, bookmarks:[{title:'Site',url:'https://example.org',icon:'https://outside.example/pixel'}]});
+  assert.equal(legacy.settings.accent, null);
+  assert.equal(legacy.settings.theme,'light');
+  assert.equal(legacy.bookmarks[0].icon,undefined);
+  assert.equal(sanitizeStore({settings:{theme:'device',accent:'#A054FF'}}).settings.accent,'#a054ff');
+  assert.equal(sanitizeStore({settings:{accent:'url(https://example.org)'}}).settings.accent,null);
+});
+
 test('wallpaper preferences accept only built-in scenes and a motion flag', () => {
   const wallpaperSettings = settings => sanitizeStore({settings}).settings;
   assert.equal(wallpaperSettings({wallpaper:'file:///private.png'}).wallpaper,'default');

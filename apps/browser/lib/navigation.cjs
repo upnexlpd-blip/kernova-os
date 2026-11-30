@@ -35,6 +35,10 @@ function navigationTarget(input, engine = 'google') {
   return (ENGINES[engine] || ENGINES.google) + encodeURIComponent(value);
 }
 
+function validBookmarkIcon(value) {
+  return typeof value === 'string' && value.length <= 4096 && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(value);
+}
+
 function cleanTitle(value, fallback = 'Untitled page') {
   return typeof value === 'string' && value.trim() ? value.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 180) : fallback;
 }
@@ -52,9 +56,13 @@ function sanitizeStore(input) {
       animateWallpaper: settings.animateWallpaper !== false,
       model: typeof settings.model === 'string' && settings.model.length <= 200 ? settings.model : 'qwen3:8b',
     },
-    bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks.filter(validItem).slice(0, 500).map(item => ({url:safeWebUrl(item.url), title:cleanTitle(item.title)})) : [],
+    bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks.filter(validItem).slice(0, 500).map(item => {
+      const bookmark = {url:safeWebUrl(item.url), title:cleanTitle(item.title)};
+      if (validBookmarkIcon(item.icon)) bookmark.icon = item.icon;
+      return bookmark;
+    }) : [],
     history: Array.isArray(data.history) ? data.history.filter(item => validItem(item) && Number.isFinite(item.at) && item.at > 0 && item.at <= 8.64e15).slice(0, 1000).map(item => ({url:safeWebUrl(item.url), title:cleanTitle(item.title), at:item.at})) : [],
   };
 }
 
-module.exports = { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS, THEMES, validAccent };
+module.exports = { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS, THEMES, validAccent, validBookmarkIcon };

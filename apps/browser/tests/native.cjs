@@ -286,6 +286,10 @@ async function browse(driver) {
   await command('toggleBookmark');
   assert.equal((await state()).bookmarks[0].url, clean.getURL());
   await until(() => exec("Boolean(document.querySelector('#bookmark-strip .bookmark-shortcut'))"), 'saved site in bookmarks bar');
+  await exec("document.querySelector('#bookmark-bar').style.width='125px'");
+  await until(() => exec("!document.querySelector('#bookmark-more').hidden && document.querySelector('#bookmark-strip button').hidden"), 'bookmarks overflow');
+  await exec("document.querySelector('#bookmark-bar').style.removeProperty('width')");
+  await until(() => exec("document.querySelector('#bookmark-more').hidden && !document.querySelector('#bookmark-strip button').hidden"), 'bookmarks resize');
   await shellClick('#all-bookmarks');
   await until(() => exec("!document.querySelector('#panel-saved').hidden"), 'all bookmarks');
   await shellClick('#close-panel');

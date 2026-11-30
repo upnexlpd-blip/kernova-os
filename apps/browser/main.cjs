@@ -4,7 +4,7 @@ const { app, BrowserWindow, WebContentsView, dialog, ipcMain, protocol, session,
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS, THEMES, validAccent } = require('./lib/navigation.cjs');
+const { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS, THEMES, validAccent, validBookmarkIcon } = require('./lib/navigation.cjs');
 const { openAssistantTerminal, openProfileWindow } = require('./lib/desktop-launch.cjs');
 const { listModels, chat } = require('./lib/ollama.cjs');
 const { requestTabClose, canCloseTab } = require('./lib/tab-close.cjs');
@@ -269,6 +269,43 @@ const EXTRACT_PAGE=`(() => {
   }
   return parts.join(' ').slice(0,12000);
 })()`;
+// Reuse only same-origin icon bytes already in Chromium's HTTP cache. Decode
+// and resize in the sandboxed page renderer; the bookmarks bar stays offline.
+async function rememberBookmarkIcon(tab, bookmark) {
+  const contents = tab.view?.webContents;
+  if (!contents || contents.isDestroyed() || contents.getURL() !== bookmark.url) return;
+  const generation = tab.generation;
+  try {
+    const code = `(async () => {
+      const link = document.querySelector('link[rel~="icon" i]');
+      const url = new URL(link?.href || '/favicon.ico', location.href);
+      if (url.origin !== location.origin || !['http:', 'https:'].includes(url.protocol)) return;
+      const response = await fetch(url, {mode:'same-origin', cache:'only-if-cached', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(2000)});
+      if (!response.ok || !response.body) return;
+      const reader = response.body.getReader();
+      const chunks = [];
+      let bytes = 0;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > 128 * 1024) { await reader.cancel(); return; }
+        chunks.push(value);
+      }
+      const image = await createImageBitmap(new Blob(chunks), {resizeWidth:16, resizeHeight:16});
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 16;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      image.close();
+      return canvas.toDataURL('image/png');
+    })()`;
+    const icon = await contents.executeJavaScriptInIsolatedWorld(1001, [{code}]);
+    if (tab.generation === generation && stored.bookmarks.includes(bookmark) && validBookmarkIcon(icon)) {
+      bookmark.icon = icon; persist(); emitState();
+    }
+  } catch { /* The local site initial also works when no cached icon is available. */ }
+}
+
 async function capturePage() {
   const tab=activeTab();
   if(!tab?.view||tab.loading||tab.error||!safeWebUrl(tab.url))throw new Error('Open a webpage and wait for it to finish loading first.');
@@ -367,7 +404,11 @@ async function command(action,rawPayload) {
     case 'toggleBookmark': {
       if(!safeWebUrl(tab?.url))throw new Error('Open a webpage to save it.');
       if(stored.bookmarks.some(item=>item.url===tab.url))stored.bookmarks=stored.bookmarks.filter(item=>item.url!==tab.url);
-      else stored.bookmarks=[{url:tab.url,title:tab.title},...stored.bookmarks].slice(0,500);
+      else {
+        const bookmark = {url:tab.url,title:tab.title};
+        stored.bookmarks=[bookmark,...stored.bookmarks].slice(0,500);
+        void rememberBookmarkIcon(tab,bookmark);
+      }
       persist();break;
     }
     case 'setPanelOpen': panelOpen=payload.open===true;break;

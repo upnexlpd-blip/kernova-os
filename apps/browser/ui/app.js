@@ -434,7 +434,13 @@
     button.type = 'button';
     const host = displayHost(item.url);
     button.title = item.title + '\n' + item.url;
-    button.append(element('span', 'bookmark-glyph', host.slice(0, 1).toUpperCase()), element('span', 'label', item.title || host));
+    let mark = element('span', 'bookmark-glyph', host.slice(0, 1).toUpperCase());
+    if (item.icon) {
+      mark = element('img', 'bookmark-glyph');
+      mark.alt = '';
+      mark.src = item.icon;
+    }
+    button.append(mark, element('span', 'label', item.title || host));
     button.addEventListener('click', () => void command('openBookmark', {url:item.url}));
     return button;
   }
