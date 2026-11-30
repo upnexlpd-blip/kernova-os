@@ -1,0 +1,33 @@
+KERNOVA Browser 0.1.5
+30 November 2026, Debian 13.8 amd64, QEMU, Openbox and Xvfb
+
+Public package: kernova-browser_0.1.5_amd64.deb (99,361,154 bytes)
+SHA-256: e6bee4335cf0f4c9d60251882071b942dfc38caa4a655e30776757b6ca25a063
+Linux build, unit, syntax, sandboxed native and package launch checks: https://github.com/upnexlpd-blip/kernova-os/actions/runs/46484530693
+Signed APT publication: https://github.com/upnexlpd-blip/kernova-os/actions/runs/46486096335
+Public source revision used for the package: 60d060551a7dc2c86ade977b833e55d4b07b7dd8
+
+On the Debian guest:
+- APT upgraded the installed 0.1.4 package to 0.1.5 using the public channel.
+- gpgv verified the InRelease signature against the installed KERNOVA archive key. The APT download matched the SHA-256 above.
+- AppStream returned component com.kernova_os.KernovaBrowser, developer KERNOVA OS and release 0.1.5.
+- The KDE Discover window displayed "Search: KERNOVA Browser - 1 item".
+- The installed sandbox helper was root-owned with mode 4755. The packaged browser used a disposable profile.
+- The packaged launcher opened Debian Chromium's dedicated profile, which saved a sample bookmark, opened the native Password Manager and bookmark manager, and opened a private window.
+- In a disposable local Chromium profile the native Password Manager's Add and Save actions stored a synthetic credential. A read-only check after browser exit confirmed one matching site and synthetic username with a nonempty stored password value. The check did not read or decrypt the password. The automated form-sign-in test did not observe a save prompt.
+- The Codex and Claude Code buttons' launch functions opened real terminals invoking fixture executables with zero arguments and separate working directories. No signed-in CLI or Gmail account was used.
+
+Live model check from the installed Linux browser:
+- The Debian guest reached the Windows host's existing Ollama model qwen2.5-coder:7b using a loopback-only SSH tunnel. The test proxy counted requests. All inference responses came from the installed model.
+- Google address-bar search, DuckDuckGo new-tab search, local fixture navigation and explicit page capture made zero requests to /api/chat.
+- The sidebar showed a partial answer and finished a real response. A second page loaded while the response was streaming. The original fixture citation reopened in a KERNOVA tab.
+- Stop cancelled a second answer after visible partial text. An absent model returned MODEL_NOT_FOUND.
+- The test proxy paced stream delivery for the concurrent-browsing check. For the timeout check it forwarded a real answer token and then stalled delivery. The sidebar surfaced its 90-second deadline after 91.8 seconds as measured by the test.
+- The sample account, fixture pages and example bookmarks used for testing contain no personal browsing data.
+
+Direct Chromium development:
+- Chromium tag 158.0.8127.88, revision 0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e. The GN graph generated and the KERNOVA WebUI header check passed.
+- Compiling the two native objects required a graph of more than 23,000 build steps. The attempt was stopped in the 4 GB software-emulated guest before either object completed. There is no tested direct-Chromium package in this release.
+- The first hosted Stable source-tracking run passed: https://github.com/upnexlpd-blip/kernova-os/actions/runs/46489338479
+- The repository had no registered self-hosted Linux runner. Automated native builds remain pending.
+
