@@ -30,7 +30,7 @@ Keywords:
     - web
     - Ollama
 Url:
-  homepage: https://kernova-os.com/updates#browser-0-1-4
+  homepage: https://kernova-os.com/updates#browser-0-1-5
   bugtracker: https://github.com/upnexlpd-blip/kernova-os/issues
 Icon:
   cached:
@@ -42,5 +42,5 @@ Launchable:
     - kernova-browser.desktop
 Releases:
   - version: '@VERSION@'
-    date: '2026-11-29'
+    date: '2026-11-30'
     type: development

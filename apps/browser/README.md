@@ -4,19 +4,19 @@ A desktop developer preview with real Chromium-backed browser tabs and an option
 
 ## Linux screenshots
 
-Captured from the installed KERNOVA Browser 0.1.4 developer preview in a Debian 13 amd64 QEMU guest. The optional Ollama service was offline during the captures.
+Captured from the installed KERNOVA Browser 0.1.5 package on Debian 13.8 amd64 in QEMU. The bookmarks are sample entries. Ollama was offline.
 
-**Nature New Tab** with the Yosemite photograph and the background control in the lower-right corner.
+**Change background** with Light selected, the colour palette open and the Nature photograph.
 
-![KERNOVA Browser New Tab with Yosemite at sunset](../../docs/evidence/browser-0.1.4/01-nature-new-tab.jpg)
+![New Tab showing the wallpaper and colour picker](../../docs/evidence/browser-0.1.5/01-change-background.jpg)
 
-**Space background picker** with the photograph from the ISS and wallpaper motion paused.
+**Ask and bookmarks** with the local client launch buttons and four saved sites.
 
-![KERNOVA background picker with Space selected and animation paused](../../docs/evidence/browser-0.1.4/02-space-wallpaper-picker.jpg)
+![Bookmarks bar and Ask panel with Codex and Claude Code terminal buttons](../../docs/evidence/browser-0.1.5/02-ask-and-bookmarks.jpg)
 
-**City and the local AI sidebar** with an editable prompt and browsing controls still available.
+**Browser menu** with the local Chromium profile, incognito window and browsing tools.
 
-![KERNOVA Browser showing the New York skyline with the Ollama sidebar open](../../docs/evidence/browser-0.1.4/03-city-local-ai-sidebar.jpg)
+![Three-dot menu open in KERNOVA Browser on Debian](../../docs/evidence/browser-0.1.5/03-browser-menu.jpg)
 
 ## Linux preview 0.1.5
 
@@ -87,11 +87,11 @@ Answers are informational and may contain mistakes. The assistant has no browsin
 
 With the signed KERNOVA APT source enabled, use **Discover → Search → KERNOVA Browser → Install**. In a terminal, use `sudo apt update` and `sudo apt install kernova-browser`. [KERNOVA update guide](../../docs/github-updates.md#install-kernova-browser)
 
-For manual installation, download `kernova-browser_0.1.4_amd64.deb` and `SHA256SUMS` from the [Linux browser release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4). In the download directory:
+For manual installation, download `kernova-browser_0.1.5_amd64.deb` and `SHA256SUMS` from the [Linux browser release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5). In the download directory:
 
 ```sh
 sha256sum -c SHA256SUMS
-sudo apt install ./kernova-browser_0.1.4_amd64.deb
+sudo apt install ./kernova-browser_0.1.5_amd64.deb
 ```
 
 Open **KERNOVA Browser** from the application menu. An older version installed from a Debian package upgrades in place.
@@ -114,7 +114,7 @@ History, saved pages, settings and normal website cookies live in Electron's use
 
 ## Preview limits
 
-This preview supports HTTP and HTTPS main-frame destinations. Some specialized sign-in popups and non-web links are unsupported. Camera, microphone, location, notifications and screen capture are denied. Unsaved-change warnings depend on the page using Chromium's `beforeunload` mechanism and an orderly browser close. Preview limits include account sync, a password manager, extensions, incognito windows, automatic updates, installer signing and guaranteed DRM support.
+This preview supports HTTP and HTTPS main-frame destinations. Some specialized sign-in popups and non-web links are unsupported. Camera, microphone, location, notifications and screen capture are denied. Unsaved-change warnings depend on the page using Chromium's `beforeunload` mechanism and an orderly browser close. Debian users receive package updates via APT or Discover. Password management, extensions and private windows use the separate local Chromium profile. DRM depends on the site and installed browser components.
 
 Ollama is optional and must already run on this machine with an installed local model. It is not bundled or downloaded by KERNOVA. One AI answer runs at a time, with bounded input/output and a 90-second deadline. The software does not promise a particular generation speed or concurrent-user capacity.
 
@@ -126,11 +126,13 @@ npm run check
 npm run test:native
 ```
 
-The 17 unit tests cover navigation, persistence and Ollama transport. The native suite uses a disposable profile and a loopback website in a real Electron window. Set `KERNOVA_TEST_OFFLINE_OLLAMA=1` to simulate a failed model lookup, or use `KERNOVA_TEST_LIVE_OLLAMA=1` and optionally `KERNOVA_TEST_OLLAMA_MODEL` to run real inference against an installed local model.
+The 18 unit tests cover navigation, persistence, local launch actions and Ollama transport. The native suite uses a disposable profile and a loopback website in a real Electron window. Set `KERNOVA_TEST_OFFLINE_OLLAMA=1` to simulate a failed model lookup, or use `KERNOVA_TEST_LIVE_OLLAMA=1` and optionally `KERNOVA_TEST_OLLAMA_MODEL` to run real inference against an installed local model.
 
 Version 0.1.1 was tested on Windows 11 Pro x64 with Electron 45.5.0 and sandboxing enabled. Tests covered tab and window close cancellation, POST/referrer/opener behavior, native view bounds, history navigation, focus, bookmarks, stored settings, downloads and denied device permissions. The portable package was launched on Windows. An ordinary banner click, a middle click, Ctrl+Enter, the unsaved-changes dialog and the native Save and Cancel download controls were exercised in that package.
 
 The installed `qwen2.5-coder:7b` model streamed through the native sidebar. Stop, browsing during inference, a missing-model response and internal answer-source opening were observed. The 90-second deadline was verified by stalling delivery after the first bytes from the real Ollama connection. The search test checked both engine destinations and counted zero chat requests across searches, navigation and capture. The [Linux workflow](../../.github/workflows/browser-linux.yml) runs tests with a sandboxed Electron window in a hosted Ubuntu 24.04 VM and launches the installed Debian package as an unprivileged desktop user.
+
+On 30 November 2026 the Linux workflow passed the unit, syntax, sandboxed native and installed-window checks for 0.1.5. In a Debian 13.8 QEMU guest the release package opened the dedicated Chromium profile, displayed the native Password Manager and bookmark manager, persisted a sample bookmark and opened a private window. The terminal launch checks used fixture executables in real terminals. Signed-in Codex, Claude and Gmail sessions and password storage were not exercised. [Build and native checks](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46484530693)
 
 ## Official technical references
 

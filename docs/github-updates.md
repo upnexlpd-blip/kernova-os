@@ -11,7 +11,7 @@ sudo apt update
 sudo apt install kernova-browser
 ```
 
-The archived browser package is pinned by its [release checksum](../apps/browser/debian/kernova-browser-apt.sha256). The standalone [Linux developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.4) is also available.
+The archived browser package is pinned by its [release checksum](../apps/browser/debian/kernova-browser-apt.sha256). The standalone [Linux developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) is also available.
 
 On 30 November 2026, Discover 6.3.6 on Debian 13.8 amd64 in QEMU returned one result for KERNOVA Browser. PackageKit installed 0.1.4 from the signed test snapshot and the sandboxed browser launched. APT refreshed the public channel and downloaded the exact approved package. [Signed publication](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46323011464) · [Repository snapshot](https://github.com/upnexlpd-blip/kernova-linux/tree/909d219f7cc13afd8ff4f352d0e34099c2b60b2d)
 
