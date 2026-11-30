@@ -1,6 +1,6 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
-const actions = new Set(['newTab','closeTab','activateTab','navigate','back','forward','reload','stop','toggleBookmark','setPanelOpen','setTheme','setSearchEngine','setWallpaper','setWallpaperMotion','setModel','clearHistory','capturePage','clearPage','ask','cancelAi','clearChat','checkOllama','openBookmark','openSource','downloadCancel','dismissNotice']);
+const actions = new Set(['newTab','closeTab','activateTab','navigate','back','forward','reload','stop','toggleBookmark','setPanelOpen','setTheme','setAccent','openAssistantTerminal','findText','browserMenu','bookmarksMenu','setSearchEngine','setWallpaper','setWallpaperMotion','setModel','clearHistory','capturePage','clearPage','ask','cancelAi','clearChat','checkOllama','openBookmark','openSource','downloadCancel','dismissNotice']);
 contextBridge.exposeInMainWorld('kernova', Object.freeze({
   getState: () => ipcRenderer.invoke('kernova:state'),
   command: (action, payload) => actions.has(action) ? ipcRenderer.invoke('kernova:command', action, payload) : Promise.resolve({ok:false,error:'Unknown command.'}),

@@ -18,6 +18,14 @@ Captured from the installed KERNOVA Browser 0.1.4 developer preview in a Debian 
 
 ![KERNOVA Browser showing the New York skyline with the Ollama sidebar open](../../docs/evidence/browser-0.1.4/03-city-local-ai-sidebar.jpg)
 
+## Linux preview 0.1.5
+
+**Change background** on a new tab contains Light, Dark and Device modes, fifteen colour swatches and a custom colour picker alongside the photographs and motion setting. The bookmarks bar opens saved pages, with extra entries under **»** and the full list under **All bookmarks**.
+
+Open the toolbar’s three-dot menu to find, print, zoom, copy the address or save a page. **Local Chromium profile → Continue current page in this profile** reopens the selected URL in Debian Chromium. That separate Linux profile handles Gmail sign-in, saved passwords, autofill, bookmarks, tab groups and extensions with Chromium’s own interface. Google sign-in happens on Google's site. Chromium sync is disabled. Its bookmarks and cookies are separate from the preview window. **New incognito window** uses Chromium’s private browsing mode. The Debian package recommends Chromium and its sandbox; on minimal installs use `sudo apt install chromium chromium-sandbox`.
+
+In **Ask → Open in terminal**, Codex and Claude Code launch the installed interactive client with its own sign-in. Make `codex` or `claude` available on the desktop PATH or in `~/.local/bin`. The launcher passes no prompt, attachment, credentials or browsing history. Ollama continues to answer inside the sidebar.
+
 ## Everyday browsing
 
 - The tab strip shares the top row with the native Windows controls. The New Tab page has a centered search field and shortcuts.

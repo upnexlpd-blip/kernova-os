@@ -1,6 +1,6 @@
 {
   "name": "kernova-browser",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "A KERNOVA desktop browser with independent web search and an optional local AI sidebar.",
   "main": "main.cjs",

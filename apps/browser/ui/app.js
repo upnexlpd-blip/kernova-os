@@ -40,6 +40,36 @@
   const panelButtons = [...document.querySelectorAll('[data-panel]')];
   const promptStarters = [...document.querySelectorAll('[data-prompt]')];
   const wallpaperButtons = [...ui['wallpaper-picker'].querySelectorAll('[data-wallpaper]')];
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const modeButtons = [...document.querySelectorAll('[data-mode]')];
+  const accentGrid = byId('accent-grid');
+  const customColour = byId('custom-colour');
+  const colours = [
+    ['Sky', '#2765ca'], ['Graphite', '#667078'], ['Denim', '#526fa4'], ['Slate', '#626e8a'],
+    ['Mist', '#647e82'], ['Teal', '#008b82'], ['Leaf', '#4e8839'], ['KERNOVA green', ''],
+    ['Gold', '#ac8610'], ['Amber', '#b76420'], ['Clay', '#926c57'], ['Rose', '#b7516b'],
+    ['Dusty rose', '#936c72'], ['Orchid', '#a35b9a'], ['Violet', '#8868ad'],
+  ];
+  for (const [name, colour] of colours) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'colour-tile';
+    tile.title = name;
+    tile.setAttribute('aria-label', name);
+    tile.dataset.colour = colour;
+    tile.style.setProperty('--tile', colour || '#6d8267');
+    tile.append(element('span', 'colour-disc'));
+    tile.addEventListener('click', () => void command('setAccent', {color:colour || null}));
+    accentGrid.insertBefore(tile, customColour.parentElement);
+  }
+  for (const button of modeButtons) {
+    button.addEventListener('click', () => void command('setTheme', {theme:button.dataset.mode}));
+  }
+  customColour.addEventListener('change', () => void command('setAccent', {color:customColour.value}));
+  systemDark.addEventListener('change', () => { if (state) renderSettings(); });
+  for (const button of document.querySelectorAll('[data-assistant]')) {
+    button.addEventListener('click', () => void command('openAssistantTerminal', {provider:button.dataset.assistant}));
+  }
   const svgNamespace = 'http://www.w3.org/2000/svg';
 
   function element(tag, className, text) {
@@ -380,10 +410,41 @@
     return button;
   }
 
+  const bookmarkStrip = byId('bookmark-strip');
+  const moreBookmarks = byId('bookmark-more');
+  let visibleBookmarks = 0;
+  function fitBookmarks() {
+    const buttons = [...bookmarkStrip.children];
+    moreBookmarks.hidden = true;
+    for (const button of buttons) button.hidden = false;
+    if (!buttons.length) { visibleBookmarks = 0; return; }
+    moreBookmarks.hidden = bookmarkStrip.scrollWidth <= bookmarkStrip.clientWidth;
+    const edge = bookmarkStrip.getBoundingClientRect().right;
+    visibleBookmarks = buttons.findIndex(button => button.getBoundingClientRect().right > edge + 0.5);
+    if (visibleBookmarks < 0) visibleBookmarks = buttons.length;
+    for (let i = visibleBookmarks; i < buttons.length; i++) buttons[i].hidden = true;
+  }
+  const barObserver = new ResizeObserver(() => requestAnimationFrame(fitBookmarks));
+  barObserver.observe(byId('bookmark-bar'));
+  moreBookmarks.addEventListener('click', () => void command('bookmarksMenu', {from:visibleBookmarks}));
+  byId('all-bookmarks').addEventListener('click', () => selectPanel('saved'));
+  byId('browser-menu').addEventListener('click', () => void command('browserMenu'));
+  function makeShortcut(item) {
+    const button = element('button', 'bookmark-shortcut');
+    button.type = 'button';
+    const host = displayHost(item.url);
+    button.title = item.title + '\n' + item.url;
+    button.append(element('span', 'bookmark-glyph', host.slice(0, 1).toUpperCase()), element('span', 'label', item.title || host));
+    button.addEventListener('click', () => void command('openBookmark', {url:item.url}));
+    return button;
+  }
+
   function renderCollections() {
     const bookmarkKey = JSON.stringify(state.bookmarks);
     if (bookmarkKey !== bookmarksSignature) {
       bookmarksSignature = bookmarkKey;
+      bookmarkStrip.replaceChildren(...state.bookmarks.map(makeShortcut));
+      fitBookmarks();
       ui['bookmarks-list'].replaceChildren(...state.bookmarks.map((item) => makeSavedItem(item)));
     }
     ui['bookmarks-empty'].hidden = state.bookmarks.length > 0;
@@ -398,10 +459,24 @@
   }
 
   function renderSettings() {
-    const theme = state.settings.theme === 'light' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = theme;
-    ui['theme-dark'].setAttribute('aria-pressed', String(theme === 'dark'));
-    ui['theme-light'].setAttribute('aria-pressed', String(theme === 'light'));
+    const mode = state.settings.theme;
+    const effective = mode === 'device' ? (systemDark.matches ? 'dark' : 'light') : mode;
+    const root = document.documentElement;
+    root.dataset.theme = effective;
+    for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    const accent = state.settings.accent;
+    root.toggleAttribute('data-custom-accent', Boolean(accent));
+    if (accent) root.style.setProperty('--chosen-colour', accent);
+    else root.style.removeProperty('--chosen-colour');
+    let preset = false;
+    for (const tile of accentGrid.querySelectorAll('button')) {
+      const selected = (tile.dataset.colour || null) === accent;
+      tile.setAttribute('aria-pressed', String(selected));
+      if (selected) preset = true;
+    }
+    customColour.parentElement.classList.toggle('selected', !preset);
+    if (accent) customColour.value = accent;
+    customColour.parentElement.style.setProperty('--tile', customColour.value);
     ui['search-engine'].value = state.settings.searchEngine === 'duckduckgo' ? 'duckduckgo' : 'google';
     const wallpaper = state.settings.wallpaper || 'default';
     const animate = state.settings.animateWallpaper !== false;
@@ -418,9 +493,18 @@
     else if (returnFocus) ui['choose-wallpaper'].focus();
   }
 
+  let showEmptyDownloads = false;
+  let suppressDownloadList = null;
+  byId('hide-downloads').addEventListener('click', () => {
+    showEmptyDownloads = false;
+    suppressDownloadList = state.downloads?.[0]?.id ?? null;
+    ui.downloads.hidden = true;
+    scheduleViewport();
+  });
   function renderDownloads() {
     const downloads = state.downloads || [];
-    ui.downloads.hidden = downloads.length === 0;
+    ui.downloads.hidden = !showEmptyDownloads && (!downloads.length || downloads[0].id === suppressDownloadList);
+    byId('empty-downloads').hidden = downloads.length > 0;
     const ids = new Set(downloads.map((download) => download.id));
     for (const [id, nodes] of downloadNodes) {
       if (!ids.has(id)) {
@@ -544,6 +628,10 @@
     if (result?.ok) ui['toggle-ai'].focus();
   });
   ui['open-settings'].addEventListener('click', () => selectPanel('settings'));
+  byId('find-bar').addEventListener('submit', e => { e.preventDefault(); void command('findText', {text:byId('find-text').value}); });
+  function closeFind() { byId('find-bar').hidden = true; void command('findText', {text:''}); }
+  byId('close-find').addEventListener('click', closeFind);
+  byId('find-bar').addEventListener('keydown', e => { if(e.key === 'Escape') closeFind(); });
   ui['model-badge'].addEventListener('click', () => selectPanel('settings'));
   ui['dismiss-notice'].addEventListener('click', () => {
     localNotice = '';
@@ -620,8 +708,7 @@
     followMessages = ui.messages.scrollHeight - ui.messages.scrollTop - ui.messages.clientHeight < 90;
   }, { passive: true });
   ui['clear-history'].addEventListener('click', () => void command('clearHistory'));
-  ui['theme-dark'].addEventListener('click', () => void command('setTheme', { theme: 'dark' }));
-  ui['theme-light'].addEventListener('click', () => void command('setTheme', { theme: 'light' }));
+
   ui['search-engine'].addEventListener('change', () => void command('setSearchEngine', { engine: ui['search-engine'].value }));
   ui['model-select'].addEventListener('change', () => void command('setModel', { model: ui['model-select'].value }));
   window.addEventListener('resize', scheduleViewport);
@@ -643,6 +730,9 @@
     });
     const unsubscribeShortcut = bridge.onShortcut((name) => {
       if (name === 'focus-address') focusAddress();
+      if (['ask', 'saved', 'history', 'settings'].includes(name)) selectPanel(name);
+      if (name === 'find') { byId('find-bar').hidden = false; byId('find-text').focus(); byId('find-text').select(); }
+      if (name === 'downloads') { showEmptyDownloads = true; suppressDownloadList = null; renderDownloads(); scheduleViewport(); }
     });
     window.addEventListener('beforeunload', () => {
       unsubscribeState?.();

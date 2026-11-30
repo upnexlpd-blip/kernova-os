@@ -134,6 +134,20 @@ async function run() {
   await exec("document.querySelector('#wallpaper-motion').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))");
   assert.equal(await exec("document.querySelector('#wallpaper-picker').hidden && document.activeElement.id === 'choose-wallpaper'"), true);
   console.log('PASS native wallpaper picker, local photo decoding, motion pause and restricted settings');
+  await shellClick('#choose-wallpaper');
+  await shellClick('#wallpaper-picker [data-mode="light"]');
+  await until(() => exec("document.documentElement.dataset.theme === 'light'"), 'picker light theme');
+  await shellClick('#accent-grid [aria-label="Violet"]');
+  await until(async () => (await state()).settings.accent === '#8868ad', 'picker accent');
+  await shellClick('#wallpaper-picker [data-mode="device"]');
+  await until(async () => (await state()).settings.theme === 'device', 'device theme');
+  assert.equal(await exec("document.querySelectorAll('#accent-grid button').length"), 15);
+  assert.equal((await command('setAccent', {color:'url(https://invalid/)'})).ok, false);
+  assert.equal((await command('openAssistantTerminal', {provider:'unlisted'})).ok, false);
+  await exec("document.querySelector('#custom-colour').value='#8081fe'; document.querySelector('#custom-colour').dispatchEvent(new Event('change'))");
+  await until(async () => (await state()).settings.accent === '#8081fe', 'custom colour');
+  await shellClick('#choose-wallpaper');
+  console.log('PASS appearance modes, swatches, custom colour, and assistant allowlist');
   await exec('document.activeElement.blur()');
   for (const selector of ['#choose-wallpaper', '#toggle-ai']) {
     const point = await exec(`(() => {
@@ -271,6 +285,10 @@ async function browse(driver) {
   const cleanId = (await state()).activeTabId;
   await command('toggleBookmark');
   assert.equal((await state()).bookmarks[0].url, clean.getURL());
+  await until(() => exec("Boolean(document.querySelector('#bookmark-strip .bookmark-shortcut'))"), 'saved site in bookmarks bar');
+  await shellClick('#all-bookmarks');
+  await until(() => exec("!document.querySelector('#panel-saved').hidden"), 'all bookmarks');
+  await shellClick('#close-panel');
   assert.ok((await state()).history.some(item => item.url === clean.getURL()));
 
   const cleanUrl = clean.getURL();

@@ -1,6 +1,10 @@
 'use strict';
 
 const WALLPAPERS = Object.freeze(['default', 'space', 'nature', 'city']);
+const THEMES = Object.freeze(['light', 'dark', 'device']);
+function validAccent(value) {
+  return typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
+}
 const ENGINES = Object.freeze({
   google: 'https://www.google.com/search?q=',
   duckduckgo: 'https://duckduckgo.com/?q=',
@@ -41,7 +45,8 @@ function sanitizeStore(input) {
   const validItem = item => item && safeWebUrl(item.url) && typeof item.title === 'string';
   return {
     settings: {
-      theme: settings.theme === 'light' ? 'light' : 'dark',
+      theme: THEMES.includes(settings.theme) ? settings.theme : 'dark',
+      accent: validAccent(settings.accent) ? settings.accent.toLowerCase() : null,
       searchEngine: settings.searchEngine === 'duckduckgo' ? 'duckduckgo' : 'google',
       wallpaper: WALLPAPERS.includes(settings.wallpaper) ? settings.wallpaper : 'default',
       animateWallpaper: settings.animateWallpaper !== false,
@@ -52,4 +57,4 @@ function sanitizeStore(input) {
   };
 }
 
-module.exports = { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS };
+module.exports = { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS, THEMES, validAccent };

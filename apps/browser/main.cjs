@@ -1,10 +1,11 @@
 'use strict';
 
-const { app, BrowserWindow, WebContentsView, dialog, ipcMain, protocol, session, Menu } = require('electron');
+const { app, BrowserWindow, WebContentsView, dialog, ipcMain, protocol, session, Menu, nativeTheme } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS } = require('./lib/navigation.cjs');
+const { safeWebUrl, navigationTarget, cleanTitle, sanitizeStore, WALLPAPERS, THEMES, validAccent } = require('./lib/navigation.cjs');
+const { openAssistantTerminal, openProfileWindow } = require('./lib/desktop-launch.cjs');
 const { listModels, chat } = require('./lib/ollama.cjs');
 const { requestTabClose, canCloseTab } = require('./lib/tab-close.cjs');
 
@@ -41,6 +42,10 @@ const ai = {connected:false,checking:false,models:[],model:'qwen3:8b',busy:false
 
 function activeTab() { return tabs.find(tab => tab.id === activeTabId); }
 function liveWindow() { return win && !win.isDestroyed(); }
+function titleBarColors() {
+  const theme = stored.settings.theme;
+  return WINDOWS_TITLE_BAR[theme === 'device' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : theme];
+}
 function browserState() {
   return {
     tabs:tabs.map(tab => ({id:tab.id,title:tab.title,url:tab.url,loading:tab.loading,error:tab.error,
@@ -329,6 +334,25 @@ async function command(action,rawPayload) {
       focusPending=tab.id;
       loadTab(tab,url);break;
     }
+    case 'bookmarksMenu': {
+      if(!Number.isInteger(payload.from) || payload.from < 0) throw new Error('Invalid bookmark position.');
+      const items = stored.bookmarks.slice(payload.from).map(item => ({
+        label:item.title.replaceAll('&','&&'), click:()=>loadTab(activeTab(),item.url),
+      }));
+      if(items.length) Menu.buildFromTemplate(items).popup({window:win});
+      break;
+    }
+    case 'browserMenu': showBrowserMenu();break;
+    case 'findText': {
+      if(typeof payload.text!=='string' || payload.text.length>512)throw new Error('Enter up to 512 characters.');
+      const contents=tab?.view?.webContents;
+      if(contents && !contents.isDestroyed()) {
+        if(payload.text) contents.findInPage(payload.text, {forward:true,findNext:tab.findText!==payload.text});
+        else contents.stopFindInPage('clearSelection');
+        tab.findText=payload.text;
+      }
+      break;
+    }
     case 'openBookmark': {const url=safeWebUrl(payload.url);if(!url)throw new Error('Invalid web address.');loadTab(tab,url);break;}
     case 'openSource': {
       const source=ai.messages.find(item=>item.id===payload.id)?.source;
@@ -348,11 +372,18 @@ async function command(action,rawPayload) {
     }
     case 'setPanelOpen': panelOpen=payload.open===true;break;
     case 'setTheme': {
-      if(!['dark','light'].includes(payload.theme))throw new Error('Unknown theme.');
+      if(!THEMES.includes(payload.theme))throw new Error('Unknown theme.');
       stored.settings.theme=payload.theme;
-      if(process.platform==='win32')win.setTitleBarOverlay(WINDOWS_TITLE_BAR[payload.theme]);
+      if(process.platform==='win32')win.setTitleBarOverlay(titleBarColors());
       persist();break;
     }
+    case 'setAccent':
+      if(payload.color !== null && !validAccent(payload.color))throw new Error('Choose a valid browser colour.');
+      stored.settings.accent=payload.color?.toLowerCase() ?? null;
+      persist();break;
+    case 'openAssistantTerminal':
+      await openAssistantTerminal(payload.provider);
+      break;
     case 'setSearchEngine': if(!['google','duckduckgo'].includes(payload.engine))throw new Error('Unknown search engine.');stored.settings.searchEngine=payload.engine;persist();break;
     case 'setWallpaper': if(!WALLPAPERS.includes(payload.wallpaper))throw new Error('Unknown background.');stored.settings.wallpaper=payload.wallpaper;persist();break;
     case 'setWallpaperMotion': if(typeof payload.animate!=='boolean')throw new Error('Invalid animation setting.');stored.settings.animateWallpaper=payload.animate;persist();break;
@@ -387,6 +418,61 @@ function configureSession() {
     emitState();
   });
 }
+function profileWindow(page, incognito=false) {
+  const directory=path.join(app.getPath('appData'),'kernova-browser-profile');
+  return openProfileWindow(page,directory,incognito,activeTab()?.url).catch(error=>notify(error.message));
+}
+function showBrowserMenu() {
+  const tab=activeTab();
+  const contents=tab?.view?.webContents;
+  const ready=Boolean(contents && !contents.isDestroyed());
+  const panel=name=>win.webContents.send('kernova:shortcut',name);
+  const profile=(label,key)=>({label,click:()=>profileWindow(key)});
+  const zoom=step=>{ if(ready) contents.setZoomLevel(Math.min(5,Math.max(-4,contents.getZoomLevel()+step))); };
+  Menu.buildFromTemplate([
+    {label:'New tab',click:()=>makeTab()},
+    {label:'New Linux profile window',click:()=>profileWindow('new')},
+    {label:'New incognito window',click:()=>profileWindow('new',true)},
+    {type:'separator'},
+    {label:'Local Chromium profile',submenu:[
+      {label:'Continue current page in this profile',enabled:ready,click:()=>profileWindow('current')},
+      profile('Sign in to Gmail','gmail'),profile('Passwords','passwords'),profile('Autofill','autofill'),
+      profile('Profile bookmarks','bookmarks'),profile('Extensions','extensions'),profile('Profile settings','settings')]},
+    {label:'History',click:()=>panel('history')},
+    {label:'Downloads',click:()=>panel('downloads')},
+    {label:'Bookmarks and lists',click:()=>panel('saved')},
+    {label:'Delete browsing data…',click:async()=>{
+      const {response}=await dialog.showMessageBox(win,{type:'question',buttons:['Cancel','Delete browsing data'],defaultId:0,cancelId:0,
+        message:'Delete browsing history, cookies and cached files in this KERNOVA window profile?', detail:'Saved bookmarks are kept. Websites may sign you out.'});
+      if(response!==1)return;
+      try { await browserSession.clearData(); stored.history=[];persist();clearContext();notify('Browsing data deleted.'); }
+      catch {notify('Some browsing data could not be deleted.');}
+    }},
+    {type:'separator'},
+    {label:'Zoom',submenu:[
+      {label:'Zoom in',enabled:ready,click:()=>zoom(1)}, {label:'Zoom out',enabled:ready,click:()=>zoom(-1)},
+      {label:'Actual size (100%)',enabled:ready,click:()=>contents.setZoomLevel(0)},{role:'togglefullscreen'}]},
+    {label:'Print…',enabled:ready,click:()=>contents.print({},(ok,reason)=>{if(!ok && reason!=='Print job canceled')notify('Printing did not complete.');})},
+    {label:'Find on page…',enabled:ready,click:()=>panel('find')},
+    {label:'Ask KERNOVA',click:()=>panel('ask')},
+    {label:'Google tools',submenu:[
+      {label:'Open Gemini',click:()=>makeTab('https://gemini.google.com/')},
+      {label:'Open Google Lens',click:()=>makeTab('https://lens.google/')},
+      {label:'Translate current page with Google…',enabled:ready,click:()=>{
+        const target=safeWebUrl(tab.url);
+        if (target) makeTab('https://translate.google.com/translate?sl=auto&tl=en&u='+encodeURIComponent(target));
+      }} ]},
+    {label:'Save and share',enabled:ready,submenu:[
+      {label:'Copy page address',click:()=>require('electron').clipboard.writeText(tab.url)},
+      {label:'Save page…',click:async()=>{
+        const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'webpage.html',filters:[{name:'Web page',extensions:['html']}]});
+        if(filePath && !contents.isDestroyed())contents.savePage(filePath,'HTMLComplete').catch(()=>notify('The page could not be saved.'));
+      }}]},
+    {type:'separator'},
+    {label:'Help',click:()=>makeTab('https://github.com/upnexlpd-blip/kernova-os/tree/main/apps/browser')},
+    {label:'Settings',click:()=>panel('settings')},{role:'quit'}
+  ]).popup({window:win});
+}
 function createMenu() {
   const execute=(action,payload)=>{Promise.resolve(command(action,payload)).catch(error=>notify(error.message));};
   const focusAddress=()=>{if(liveWindow()){focusPending=null;win.webContents.focus();win.webContents.send('kernova:shortcut','focus-address');}};
@@ -394,6 +480,11 @@ function createMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform==='darwin'?[{role:'appMenu'}]:[]),
     {label:'Browser',submenu:[{label:'New tab',accelerator:'CommandOrControl+T',click:()=>execute('newTab')},{label:'Close tab',accelerator:'CommandOrControl+W',click:()=>execute('closeTab',{id:activeTabId})},{label:'Address bar',accelerator:'CommandOrControl+L',click:focusAddress},{label:'Next tab',accelerator:'Control+Tab',click:()=>nextTab(1)},{label:'Previous tab',accelerator:'Control+Shift+Tab',click:()=>nextTab(-1)},{type:'separator'},{role:'quit'}]},
+    {label:'Window',submenu:[
+      {label:'New Linux profile window',accelerator:'CommandOrControl+N',click:()=>profileWindow('new')},
+      {label:'New incognito window',accelerator:'CommandOrControl+Shift+N',click:()=>profileWindow('new',true)},
+      {label:'Find on page',accelerator:'CommandOrControl+F',click:()=>win.webContents.send('kernova:shortcut','find')},
+      {label:'Print',accelerator:'CommandOrControl+P',click:()=>activeTab()?.view?.webContents.print()}]},
     {role:'editMenu'},
     {label:'View',submenu:[{label:'Reload',accelerator:'CommandOrControl+R',click:()=>execute('reload')},{label:'Back',accelerator:'Alt+Left',click:()=>execute('back')},{label:'Forward',accelerator:'Alt+Right',click:()=>execute('forward')},{label:'AI panel',accelerator:'CommandOrControl+Shift+A',click:()=>execute('setPanelOpen',{open:!panelOpen})},{label:'Save page',accelerator:'CommandOrControl+D',click:()=>execute('toggleBookmark')},{type:'separator'},{role:'togglefullscreen'}]},
   ]));
@@ -415,7 +506,7 @@ async function registerUiProtocol() {
 async function createWindow() {
   closePhase='open';
   focusPending=null;
-  const titleBar=WINDOWS_TITLE_BAR[stored.settings.theme];
+  const titleBar=titleBarColors();
   win=new BrowserWindow({width:1360,height:900,minWidth:980,minHeight:680,title:'KERNOVA Browser',backgroundColor:titleBar.color,autoHideMenuBar:true,show:false,
     ...(process.platform==='win32'?{titleBarStyle:'hidden',titleBarOverlay:titleBar}:{}),
     webPreferences:{...REMOTE_PREFERENCES,preload:path.join(__dirname,'preload.cjs')}});
@@ -444,6 +535,9 @@ else {
     storePath=path.join(app.getPath('userData'),'browser-state.json');
     try{stored=sanitizeStore(JSON.parse(await fs.readFile(storePath,'utf8')));}catch{}
     ai.model=stored.settings.model;
+    nativeTheme.on('updated', () => {
+      if(process.platform==='win32' && stored.settings.theme==='device' && liveWindow())win.setTitleBarOverlay(titleBarColors());
+    });
     session.defaultSession.setPermissionCheckHandler(()=>false);
     session.defaultSession.setPermissionRequestHandler((_contents,_permission,callback)=>callback(false));
     await registerUiProtocol();configureSession();
