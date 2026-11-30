@@ -8,10 +8,14 @@ Type: desktop-application
 ID: com.kernova_os.KernovaBrowser
 Package: kernova-browser
 ProjectLicense: MIT
+Developer:
+  id: kernova-os.com
+  name:
+    C: KERNOVA OS
 Name:
   C: KERNOVA Browser
 Summary:
-  C: Web browser with an optional local Ollama sidebar
+  C: Official KERNOVA OS web browser with an optional local Ollama sidebar
 Description:
   C: >-
     <p>Browse the web with independent tabs, bookmarks, browsing history and downloads.
