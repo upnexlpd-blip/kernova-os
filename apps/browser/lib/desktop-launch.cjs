@@ -42,20 +42,20 @@ async function launch(file, args, cwd) {
 // The normal profile and its private windows belong to Chromium. Browser forms
 // and credentials never cross the KERNOVA IPC bridge.
 async function openProfileWindow(page, profilePath, incognito = false, currentUrl = null) {
-  const pages = new Map([
-    ['new', 'chrome://newtab/'], ['gmail', 'https://mail.google.com/'],
-    ['passwords', 'chrome://password-manager/passwords'], ['autofill', 'chrome://settings/autofill'],
-    ['extensions', 'chrome://extensions/'], ['bookmarks', 'chrome://bookmarks/'],
-    ['history', 'chrome://history/'], ['downloads', 'chrome://downloads/'],
-    ['clear', 'chrome://settings/clearBrowserData'], ['settings', 'chrome://settings/'],
-  ]);
+  let target;
   if (page === 'current') {
     const {safeWebUrl} = require('./navigation.cjs');
-    const url = safeWebUrl(currentUrl);
-    if (!url) throw new Error('Open a website first.');
-    pages.set('current', url);
+    target = safeWebUrl(currentUrl);
+    if (!target) throw new Error('Open a website first.');
+  } else if (page === 'gmail') {
+    target = 'https://mail.google.com/';
+  } else if (page === 'new') {
+    // Chromium blocks external chrome:// launches. Open our local guide;
+    // native settings and personal data stay in the browser's own menus.
+    target = incognito ? 'about:blank' : 'file:///usr/share/kernova-browser/profile.html';
+  } else {
+    throw new Error('Unknown profile destination.');
   }
-  if (!pages.has(page)) throw new Error('Unknown profile destination.');
   if (process.platform !== 'linux' || !await executable('/usr/bin/chromium')) {
     throw new Error('The Linux profile needs Debian Chromium. Install chromium and chromium-sandbox in Discover.');
   }
@@ -63,7 +63,7 @@ async function openProfileWindow(page, profilePath, incognito = false, currentUr
   const args = ['--user-data-dir=' + profilePath, '--disable-sync', '--deny-permission-prompts',
     '--no-default-browser-check', '--no-first-run', '--new-window'];
   if (incognito) args.push('--incognito');
-  args.push(pages.get(page));
+  args.push(target);
   await launch('/usr/bin/chromium', args, profilePath);
 }
 

@@ -477,8 +477,7 @@ function showBrowserMenu() {
     {type:'separator'},
     {label:'Local Chromium profile',submenu:[
       {label:'Continue current page in this profile',enabled:ready,click:()=>profileWindow('current')},
-      profile('Sign in to Gmail','gmail'),profile('Passwords','passwords'),profile('Autofill','autofill'),
-      profile('Profile bookmarks','bookmarks'),profile('Extensions','extensions'),profile('Profile settings','settings')]},
+      profile('Open profile for passwords, autofill and extensions','new'),profile('Sign in to Gmail','gmail')]},
     {label:'History',click:()=>panel('history')},
     {label:'Downloads',click:()=>panel('downloads')},
     {label:'Bookmarks and lists',click:()=>panel('saved')},

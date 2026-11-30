@@ -19,6 +19,7 @@ chmod 0755 "$root/opt/kernova-browser/kernova-browser"
 chmod 4755 "$root/opt/kernova-browser/chrome-sandbox"
 
 install -Dm644 debian/kernova-browser.desktop "$root/usr/share/applications/kernova-browser.desktop"
+install -Dm644 debian/profile.html "$root/usr/share/kernova-browser/profile.html"
 install -Dm644 ui/assets/kernova.png "$root/usr/share/icons/hicolor/256x256/apps/kernova-browser.png"
 install -Dm644 LICENSE "$root/usr/share/doc/kernova-browser/copyright"
 install -Dm644 ui/assets/wallpapers/CREDITS.md "$root/usr/share/doc/kernova-browser/wallpaper-credits.md"
