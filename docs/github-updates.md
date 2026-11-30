@@ -15,6 +15,16 @@ The archived browser package is pinned by its [release checksum](../apps/browser
 
 On 30 November 2026, Discover 6.3.6 on Debian 13.8 amd64 in QEMU returned one result for KERNOVA Browser. PackageKit installed 0.1.4 from the signed test snapshot and the sandboxed browser launched. APT refreshed the public channel and downloaded the exact approved package. [Signed publication](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46323011464) · [Repository snapshot](https://github.com/upnexlpd-blip/kernova-linux/tree/909d219f7cc13afd8ff4f352d0e34099c2b60b2d)
 
+On 30 November 2026, a Debian 13.8 amd64 guest upgraded the installed browser from 0.1.4 to 0.1.5 using the public APT source. The archive signature and package SHA-256 matched the approved release. AppStream returned the developer **KERNOVA OS** and release **0.1.5**. Searching for **KERNOVA Browser** in KDE Discover returned one result. [Signed publication](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46486096335) · [Published archive](https://github.com/upnexlpd-blip/kernova-linux/tree/093a6e19a0095b264f270155a4f5533636b87476)
+
+If APT finds the package and Discover search is empty, refresh the local application catalog. Close and reopen Discover after these commands.
+
+```sh
+sudo apt-get update --error-on=any -o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=true
+sudo appstreamcli refresh-cache --force --source=os
+appstreamcli get com.kernova_os.KernovaBrowser
+```
+
 ## Upgrade an installed system to 0.1.35
 
 Open **Discover → Updates → Refresh → Update All**. The signed desktop update
