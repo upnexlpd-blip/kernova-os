@@ -4,6 +4,10 @@ This downstream source overlay builds the Linux amd64 browser directly from the 
 
 The native address bar and New Tab search use Chromium's selected engine. The Ollama messages are registered only for the trusted internal sidebar. The browser process uses a fixed HTTP loopback endpoint with proxy bypass, no credentials and rejected redirects. Page capture runs in an isolated world in the active main frame on explicit request. Each streamed answer retains the title and URL from its attachment. Installed packages put the Chromium profile and managed device policies in KERNOVA-specific paths.
 
+## Development status
+
+On 30 November 2026, a Debian 13.8 amd64 QEMU guest ran GN generation and the WebUI header dependency check at the pinned Chromium revision. That check includes the toolbar's side-panel registry dependency. The public [0.1.5 package](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) uses Electron. Native Chromium packaging and installed-window verification for this development branch are pending.
+
 ## Build in a dedicated Linux guest
 
 Use an amd64 Linux guest with at least 100 GB of free disk space. A guest with 200 GB of disk and 16 GB of memory leaves room for the checkout and first build. Resolve its runtime and test dependencies through the signed distribution package archive. Follow the [Chromium checkout and system dependency guide](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/build_instructions.md) and run Chromium's checked-out `build/install-build-deps.sh` once to prepare the host. To rebuild automatically across revisions, use the same dedicated build directory and toolchain.
