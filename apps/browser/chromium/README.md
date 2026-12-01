@@ -6,7 +6,11 @@ The native address bar and New Tab search use Chromium's selected engine. The Ol
 
 ## Development status
 
-On 30 November 2026, a Debian 13.8 amd64 QEMU guest ran GN generation and the WebUI header dependency check at the pinned Chromium revision. That check includes the toolbar's side-panel registry dependency. The public [0.1.5 package](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) uses Electron. Native Chromium packaging and installed-window verification for this development branch are pending.
+On 1 December 2026, the Debian 13.8 amd64 guest generated the GN build for Chromium 158.0.8127.88 and passed the WebUI header dependency check. Chromium's own Clang compiled the KERNOVA sidebar and toolbar button, the Views toolbar, the native side-panel action registration, the popup navigator, the WebUI registrations and the New Tab rewrite. The linked Linux sandbox helper returned API version 1. The full build started on six hardware-accelerated virtual CPUs with 14 GiB of guest memory. The [0.1.5 package](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) is the published Electron preview. An installed-window test and a downloadable package for this direct Chromium build are pending.
+
+In the same guest, all 143 KERNOVA repository tests passed. The popup test was also exercised against Debian Chromium 156.0.8078.114 with Seccomp-BPF enabled. A regular link opened in the foreground, Ctrl-click and middle-click opened in the background, and a POST form preserved its body, referrer and opener. The control browser opened the banner in another window. The KERNOVA test requires it to open in the original window.
+
+AppStream 1.0.5 validated the direct package's metadata and composed a local catalog containing the developer **KERNOVA OS**, the desktop launcher and both 64- and 128-pixel icons. This development package uses the separate component ID `com.kernova_os.KernovaChromium`. The public Discover listing for version 0.1.5 uses `com.kernova_os.KernovaBrowser`.
 
 ## Build in a dedicated Linux guest
 
@@ -17,7 +21,7 @@ cd apps/browser
 bash chromium/build-linux.sh "$HOME/kernova-chromium-builder"
 ```
 
-The script verifies the Chromium Git identity, runs dependency hooks, applies the source overlay, checks the GN graph for the new targets and builds Chromium's browser and sandbox helper. The package, source revision record and checksum are written to `apps/browser/release/chromium/<version>/`. The installed package uses the separate `kernova-chromium` command and its own profile, so it can be tested alongside version 0.1.4.
+The script verifies the Chromium Git identity, runs dependency hooks, applies the source overlay, checks the GN graph for the new targets and builds Chromium's browser and sandbox helper. The package, source revision record and checksum are written to `apps/browser/release/chromium/<version>/`. The installed package uses the separate `kernova-chromium` command and its own profile, so it can be tested alongside version 0.1.5.
 
 Install the generated package in the guest. Test it with a temporary profile, Xvfb, Openbox, AT-SPI and the distro packages `python3-pyatspi` and `python3-websocket`.
 
@@ -31,7 +35,7 @@ dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24' bash -euc '
 '
 ```
 
-The native smoke test loads the browser's own WebUI, decodes a bundled photo, pauses motion, exercises the toolbar and panel, checks device permissions and observes the Chromium renderer sandbox. It uses a loopback fixture to verify streaming, explicit page capture, form exclusion, zero inference before send and source opening. A real Ollama model requires a separate native run.
+The native smoke test loads the browser's own WebUI, decodes a bundled photo, pauses motion, checks device permissions and observes the renderer sandbox. It checks the New Tab and address-bar search destinations with external host resolution blocked. A loopback site exercises foreground links, modified clicks, a banner popup and POST. The sidebar test checks explicit capture, changing and closing tabs, form exclusion, streaming while browsing and the saved answer source. It counts inference requests before the first question. The streaming fixture runs on loopback. A real Ollama model requires a separate native run.
 
 ## Stable updates
 

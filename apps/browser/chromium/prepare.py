@@ -86,7 +86,7 @@ def add_toolbar_button(text):
 
 #if BUILDFLAG(IS_LINUX)
   if (browser_->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
-      browser_->profile()->IsRegularProfile()) {
+      browser_->GetProfile()->IsRegularProfile()) {
     AddChildView(kernova::CreateAskButton(*browser_));
   }
 #endif
@@ -106,8 +106,25 @@ def side_panel_entry(text):
     anchor = next(line for line in text.splitlines(keepends=True)
                   if "/* Contextual Entries */" in line)
     return replace_once(text, anchor,
-                        '  V(kKernova, std::nullopt, "Kernova")' + " " * 43 +
+                        '  V(kKernova, kActionSidePanelShowKernova, "Kernova")' + " " * 23 +
                         "\\\n" + anchor)
+
+
+def register_panel_action(text):
+    anchor = ("  root_action_item_->AddChild(\n"
+              "      SidePanelAction(SidePanelEntryId::kBookmarks,")
+    return replace_once(text, anchor, """#if BUILDFLAG(IS_LINUX)
+  if (bwi->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
+      profile->IsRegularProfile()) {
+    root_action_item_->AddChild(
+        SidePanelAction(SidePanelEntryId::kKernova, IDS_KERNOVA_PANEL_TITLE,
+                        IDS_KERNOVA_PANEL_TITLE, omnibox::kSparkIcon,
+                        kActionSidePanelShowKernova, bwi, /*is_pinnable=*/false)
+            .Build());
+  }
+#endif
+
+""" + anchor)
 
 
 def branding(text):
@@ -174,6 +191,10 @@ def changes():
         f"{TOOLBAR}/BUILD.gn": lambda value: linux_dep(value, "impl", f"//{DEST}:toolbar"),
         f"{TOOLBAR}/toolbar_view.cc": add_toolbar_button,
         f"{CHROME}/ui/side_panel/side_panel_entry_id.h": side_panel_entry,
+        f"{CHROME}/ui/actions/chrome_action_id.h": lambda value: replace_once(
+            value, "  E(kActionSidePanelShowLens) ",
+            "  E(kActionSidePanelShowKernova) \\\n  E(kActionSidePanelShowLens) "),
+        f"{CHROME}/ui/browser_actions.cc": register_panel_action,
         "chrome/common/chrome_isolated_world_ids.h": linux_world,
         "chrome/app/theme/chromium/BRANDING": branding,
         "chrome/common/chrome_paths_linux.cc": scope_linux_profiles,

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.kernova_os.KernovaChromium</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>BSD-3-Clause AND MIT</project_license>
+  <name>KERNOVA Browser (Chromium)</name>
+  <summary>Browse the web with an optional local Ollama assistant</summary>
+  <developer id="kernova-os.com"><name>KERNOVA OS</name></developer>
+  <description>
+    <p>The official KERNOVA OS browser for Linux builds directly on Chromium.
+    Use tabs, bookmarks and a choice of photographic backgrounds.</p>
+    <p>Open the sidebar to ask an installed Ollama model a question.
+    Choose Use current page to attach text from the active tab.</p>
+  </description>
+  <launchable type="desktop-id">kernova-chromium.desktop</launchable>
+  <provides><binary>kernova-chromium</binary></provides>
+  <url type="homepage">https://kernova-os.com/</url>
+  <url type="bugtracker">https://github.com/upnexlpd-blip/kernova-os/issues</url>
+</component>

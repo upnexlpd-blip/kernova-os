@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
 import pyatspi
@@ -19,7 +20,10 @@ CHAT_REQUESTS = []
 PAGE = b'''<!doctype html><title>KERNOVA source fixture</title>
 <main><p>Kernova fixture readable page text.</p>
 <form><input value="PRIVATE FORM TEXT"><textarea>PRIVATE TEXTAREA</textarea></form>
-<a href="/other" target="_blank">Open a second page</a></main>'''
+<a id="link" href="/other" target="_blank">Open a second page</a>
+<button id="banner" onclick="window.open('/banner', 'kernova_banner', 'popup,width=480,height=320')">Banner</button>
+<form method="post" action="/submitted" target="_blank" rel="opener">
+<input type="hidden" name="banner" value="test"><button id="submit">Submit</button></form></main>'''
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -31,10 +35,18 @@ class Fixture(BaseHTTPRequestHandler):
             self.respond(b'{"models":[{"name":"qa-local:test"},{"name":"qa-cloud:latest"}]}',
                          "application/json")
         else:
-            self.respond(PAGE if self.path == "/" else b"<title>Other page</title>",
+            self.respond(PAGE if self.path == "/" else
+                         b"<title>Other page</title><main><p>Second fixture page.</p></main>",
                          "text/html; charset=utf-8")
 
     def do_POST(self):
+        if self.server.server_port != 11434 and self.path == "/submitted":
+            body = self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 256))
+            if body == b"banner=test":
+                self.respond(b"<title>POST received</title>", "text/html; charset=utf-8")
+            else:
+                self.send_error(400)
+            return
         if self.server.server_port != 11434 or self.path != "/api/chat":
             self.send_error(404)
             return
@@ -69,13 +81,17 @@ def start_fixture(port):
     return server
 
 
+class InactivePage(RuntimeError):
+    """Chromium is replacing the active renderer during navigation."""
+
+
 def until(predicate, description, seconds=25):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         try:
             if result := predicate():
                 return result
-        except (OSError, ValueError):
+        except (OSError, ValueError, InactivePage):
             pass
         time.sleep(0.15)
     raise RuntimeError(f"Timed out: {description}")
@@ -96,6 +112,8 @@ class DevTools:
             answer = json.loads(self.socket.recv())
             if answer.get("id") == self.request_id:
                 if "error" in answer:
+                    if answer["error"]["message"] == "Not attached to an active page":
+                        raise InactivePage(answer["error"]["message"])
                     raise RuntimeError(answer["error"])
                 return answer["result"]
 
@@ -145,6 +163,51 @@ def read_devtools_port(profile):
     return int((profile / "DevToolsActivePort").read_text().splitlines()[0])
 
 
+def expect_search(api, session, query):
+    def matches():
+        history = api.call("Page.getNavigationHistory", session=session)
+        if history["currentIndex"] < 0:
+            return False
+        result = urlsplit(history["entries"][history["currentIndex"]]["url"])
+        return (result.scheme == "https" and result.hostname in
+                ("www.google.com", "google.com", "duckduckgo.com", "www.duckduckgo.com")
+                and query in parse_qs(result.query).get("q", []))
+
+    until(matches, f"search engine navigation for {query}")
+    assert not CHAT_REQUESTS
+
+
+def check_tab_open(api, opener, session, site, selector, path, *, button="left",
+                   modifiers=0, background=False, expect_opener=False):
+    position = api.expect_js(session, f"""(() => {{
+        const element = document.querySelector({json.dumps(selector)});
+        const rect = element?.getBoundingClientRect();
+        if (!rect?.width || !rect.height) return false;
+        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        return document.elementFromPoint(x,y) === element && {{x,y}};
+    }})()""", f"{selector} is ready for a click")
+    api.call("Input.dispatchMouseEvent", dict(position, type="mouseMoved", modifiers=modifiers), session)
+    for kind, buttons in (("mousePressed", 4 if button == "middle" else 1), ("mouseReleased", 0)):
+        api.call("Input.dispatchMouseEvent", dict(position, type=kind, button=button,
+                 buttons=buttons, modifiers=modifiers, clickCount=1), session)
+    target = until(lambda: api.find(site + path), f"{selector} opened {path}")
+    child = api.attach(target)
+    child_id = {"targetId": target["targetId"]}
+    opener_id = {"targetId": opener["targetId"]}
+    assert api.call("Browser.getWindowForTarget", child_id)["windowId"] == (
+        api.call("Browser.getWindowForTarget", opener_id)["windowId"]), f"{path} opened a new window"
+    api.expect_js(child, f"document.hidden === {json.dumps(background)}", f"{path} tab visibility")
+    api.expect_js(session, f"document.hidden === {json.dumps(not background)}", "opener tab visibility")
+    assert api.run(child, "document.referrer") == site
+    if expect_opener:
+        assert api.run(child, "window.opener?.location.href") == site
+    if path == "submitted":
+        api.expect_js(child, "document.title === 'POST received'", "original POST body")
+    api.call("Target.closeTarget", child_id)
+    until(lambda: not api.find(site + path), "child tab closed")
+    api.expect_js(session, "!document.hidden", "focus returned to the original tab")
+
+
 def smoke(browser, profile, site):
     port = until(lambda: read_devtools_port(profile), "debugger in the isolated browser test profile")
     with urlopen(f"http://127.0.0.1:{port}/json/version", timeout=6) as response:
@@ -173,8 +236,28 @@ def smoke(browser, profile, site):
     assert not CHAT_REQUESTS
     print("PASS native New Tab, photograph decoding and motion pause", flush=True)
 
+    browser_api.run(home_session, """
+        document.querySelector('#home-search').value = 'kernova new tab test';
+        document.querySelector('#home-search-form').requestSubmit();
+    """)
+    expect_search(browser_api, home_session, "kernova new tab test")
+    subprocess.run(["xdotool", "key", "--clearmodifiers", "ctrl+l"], check=True)
+    subprocess.run(["xdotool", "type", "--clearmodifiers", "kernova address bar test"], check=True)
+    subprocess.run(["xdotool", "key", "Return"], check=True)
+    expect_search(browser_api, home_session, "kernova address bar test")
+    print("PASS native New Tab and address-bar searches with zero inference", flush=True)
+
     browser_api.call("Page.navigate", {"url": site}, home_session)
     browser_api.expect_js(home_session, "!!document.querySelector('main > p')", "native website tab")
+    check_tab_open(browser_api, home, home_session, site, "#link", "other")
+    check_tab_open(browser_api, home, home_session, site, "#link", "other",
+                   modifiers=2, background=True)
+    check_tab_open(browser_api, home, home_session, site, "#link", "other",
+                   button="middle", background=True)
+    check_tab_open(browser_api, home, home_session, site, "#submit", "submitted", expect_opener=True)
+    check_tab_open(browser_api, home, home_session, site, "#banner", "banner", expect_opener=True)
+    assert not CHAT_REQUESTS
+    print("PASS native foreground/background tabs, banner popup, referrer, opener and POST", flush=True)
     until(click_ask_button, "the native Ask AI toolbar control")
     panel = until(lambda: browser_api.find("chrome://kernova-panel.top-chrome/"), "native side panel")
     panel_session = browser_api.attach(panel)
@@ -194,7 +277,26 @@ def smoke(browser, profile, site):
     browser_api.click(panel_session, "#capture-page")
     browser_api.expect_js(panel_session, "!document.querySelector('#page-context').hidden",
                           "explicit page attachment")
+    other = browser_api.call("Target.createTarget", {"url": site + "other", "background": True})
+    other_session = browser_api.attach(other)
+    browser_api.expect_js(other_session, "document.title === 'Other page'", "background tab loaded")
+    assert browser_api.run(panel_session, "document.querySelector('#context-url').title") == site
+    browser_api.call("Target.activateTarget", other)
+    browser_api.expect_js(panel_session, "document.querySelector('#page-context').hidden",
+                          "switching tabs clears the attachment")
+    browser_api.click(panel_session, "#capture-page")
+    browser_api.expect_js(panel_session,
+                          "document.querySelector('#context-url').textContent === 'Other page'",
+                          "capture follows the active tab")
+    browser_api.call("Target.closeTarget", other)
+    browser_api.expect_js(panel_session, "document.querySelector('#page-context').hidden",
+                          "closing the attached tab clears the attachment")
+    browser_api.click(panel_session, "#capture-page")
+    browser_api.expect_js(panel_session,
+                          "document.querySelector('#context-url').textContent === 'KERNOVA source fixture'",
+                          "capture returns to the original tab")
     assert not CHAT_REQUESTS
+    print("PASS explicit capture follows tab activation and closure without inference", flush=True)
     browser_api.run(panel_session, """
         const composer = document.querySelector('#ask-input');
         composer.value = 'Summarize the fixture.';
@@ -216,6 +318,8 @@ def smoke(browser, profile, site):
     assert "Kernova fixture readable page text." in str(request)
     assert "PRIVATE FORM TEXT" not in str(request) and "PRIVATE TEXTAREA" not in str(request)
     assert browser_api.run(panel_session, "document.querySelector('.message-source')?.title") == site
+    assert browser_api.run(panel_session, "document.querySelector('.message-source').textContent") == (
+        "[1] KERNOVA source fixture")
     browser_api.click(panel_session, ".message-source")
     opened = until(lambda: browser_api.find(site, excluded=(home["targetId"],)),
                    "source opened in a Chromium tab")
@@ -242,6 +346,8 @@ def main():
                 browser = subprocess.Popen(
                     ["kernova-chromium", f"--user-data-dir={profile}", "--no-first-run",
                      "--no-default-browser-check", "--disable-background-networking",
+                     "--no-proxy-server",
+                     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
                      "--remote-debugging-port=0", "--force-renderer-accessibility", "chrome://newtab/"],
                     stdout=output, stderr=output)
                 try:

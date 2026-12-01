@@ -22,9 +22,11 @@ install -d "$stage/DEBIAN" "$app" "$stage/usr/bin"
 install -m755 "$build/chrome" "$app/chrome"
 install -m4755 "$build/chrome_sandbox" "$app/chrome-sandbox"
 install -m755 "$build/chrome_crashpad_handler" "$app/chrome_crashpad_handler"
-cp -- "$build"/*.pak "$build/icudtl.dat" "$build/v8_context_snapshot.bin" "$app/"
+snapshot=v8_context_snapshot.bin
+[[ -f "$build/$snapshot" ]] || snapshot=snapshot_blob.bin
+cp -- "$build"/*.pak "$build/icudtl.dat" "$build/$snapshot" "$app/"
 cp -a -- "$build/locales" "$app/"
-for file in "$build"/*.so "$build"/*.so.* "$build"/*.json; do
+for file in "$build"/*.so "$build"/*.so.* "$build/vk_swiftshader_icd.json"; do
   [[ -f "$file" ]] || continue
   cp -- "$file" "$app/"
 done
@@ -32,9 +34,11 @@ install -Dm644 "$src/LICENSE" "$stage/usr/share/doc/kernova-chromium/copyright"
 install -Dm644 "$here/../ui/assets/wallpapers/CREDITS.md" \
   "$stage/usr/share/doc/kernova-chromium/wallpaper-credits.md"
 install -Dm644 "$here/../ui/assets/kernova.png" \
-  "$stage/usr/share/icons/hicolor/256x256/apps/kernova-chromium.png"
+  "$stage/usr/share/icons/hicolor/512x512/apps/kernova-chromium.png"
 install -Dm644 "$here/kernova-chromium.desktop" \
   "$stage/usr/share/applications/kernova-chromium.desktop"
+install -Dm644 "$here/com.kernova_os.KernovaChromium.metainfo.xml" \
+  "$stage/usr/share/metainfo/com.kernova_os.KernovaChromium.metainfo.xml"
 install -Dm755 "$here/kernova-chromium" "$stage/usr/bin/kernova-chromium"
 install -Dm644 "$here/permissions.json" \
   "$stage/etc/kernova-chromium/policies/managed/permissions.json"

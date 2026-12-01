@@ -16,7 +16,6 @@
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted_memory.h"
-#include "base/scoped_observation.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
@@ -364,7 +363,8 @@ class PanelHandler : public content::WebUIMessageHandler,
 
   void OnJavascriptDisallowed() override {
     Observe(nullptr);
-    tabs_.Reset();
+    TabStripModelObserver::StopObservingAll(this);
+    tab_strip_model_ = nullptr;
     weak_.InvalidateWeakPtrs();
     list_loader_.reset();
     chat_loader_.reset();
@@ -390,14 +390,16 @@ class PanelHandler : public content::WebUIMessageHandler,
       return;
     }
     AllowJavascript();
-    tabs_.Observe(panel_->window()->GetTabStripModel());
+    tab_strip_model_ = panel_->window()->GetTabStripModel();
+    tab_strip_model_->AddObserver(this);
     TrackActive();
     panel_->embedder()->ShowUI();
     RefreshModels(args);
   }
 
   void TrackActive() {
-    content::WebContents* active = tabs_.IsObserving() ? tabs_.GetSource()->GetActiveWebContents() : nullptr;
+    content::WebContents* active =
+        tab_strip_model_ ? tab_strip_model_->GetActiveWebContents() : nullptr;
     if (active != web_contents()) {
       Observe(active);
       ResetAttachment();
@@ -426,7 +428,7 @@ class PanelHandler : public content::WebUIMessageHandler,
   }
 
   void OnTabStripModelDestroyed(TabStripModel* model) override {
-    tabs_.Reset();
+    tab_strip_model_ = nullptr;
     TrackActive();
   }
 
@@ -716,7 +718,7 @@ class PanelHandler : public content::WebUIMessageHandler,
   }
 
   const raw_ptr<PanelUI> panel_;
-  base::ScopedObservation<TabStripModel, TabStripModelObserver> tabs_{this};
+  raw_ptr<TabStripModel> tab_strip_model_ = nullptr;
   std::optional<Attachment> context_;
   uint64_t capture_id_ = 0;
   bool navigating_ = false;

@@ -62,9 +62,13 @@ void TogglePanel(base::WeakPtr<BrowserWindowInterface> browser) {
     return;
   }
   if (!registry->GetEntryForKey(key)) {
-    registry->Register(std::make_unique<SidePanelEntry>(
+    auto entry = std::make_unique<SidePanelEntry>(
         key, base::BindRepeating(&CreatePanel),
-        base::BindRepeating([] { return 380; })));
+        base::BindRepeating([] { return 380; }));
+    // The KERNOVA toolbar button and WebUI header already provide these controls.
+    entry->set_should_show_ephemerally_in_toolbar(false);
+    entry->set_should_show_header(false);
+    registry->Register(std::move(entry));
   }
   panel->Show(key);
 }
