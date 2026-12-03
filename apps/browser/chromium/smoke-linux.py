@@ -326,6 +326,18 @@ def smoke(browser, profile, site):
     assert opened["type"] == "page"
     print("PASS native sidebar, fixed loopback streaming fixture, capture and internal answer source", flush=True)
 
+    browser_api.click(panel_session, "#close-panel")
+    until(lambda: not browser_api.find("chrome://kernova-panel.top-chrome/"),
+          "closed sidebar WebUI destroyed")
+    assert browser.poll() is None
+    until(click_ask_button, "reopening the native Ask AI sidebar")
+    reopened = until(lambda: browser_api.find("chrome://kernova-panel.top-chrome/"),
+                     "reopened side panel")
+    browser_api.expect_js(browser_api.attach(reopened),
+                          "document.querySelector('#model-select')?.value === 'qa-local:test'",
+                          "reopened sidebar ready")
+    print("PASS native sidebar closes and reopens without ending the browser", flush=True)
+
     sandbox = browser_api.call("Target.createTarget", {"url": "chrome://sandbox/"})
     sid = browser_api.attach(sandbox)
     browser_api.expect_js(sid, r"/Seccomp-BPF sandbox\s+Yes/i.test(document.body?.innerText || '')",

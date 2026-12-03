@@ -341,7 +341,7 @@ class PanelHandler : public content::WebUIMessageHandler,
                      public TabStripModelObserver,
                      public network::SimpleURLLoaderStreamConsumer {
  public:
-  explicit PanelHandler(PanelUI* panel) : panel_(panel) {}
+  PanelHandler() = default;
   ~PanelHandler() override = default;
 
  private:
@@ -385,15 +385,22 @@ class PanelHandler : public content::WebUIMessageHandler,
     Emit("error", base::Value(message));
   }
 
+  PanelUI* GetPanel() {
+    // WebUI destroys its controller before its message handlers.
+    auto* controller = web_ui()->GetController();
+    return controller ? controller->GetAs<PanelUI>() : nullptr;
+  }
+
   void Ready(const base::ListValue& args) {
-    if (!args.empty() || IsJavascriptAllowed() || !panel_->window() || !panel_->embedder()) {
+    auto* panel = GetPanel();
+    if (!args.empty() || IsJavascriptAllowed() || !panel || !panel->window() || !panel->embedder()) {
       return;
     }
     AllowJavascript();
-    tab_strip_model_ = panel_->window()->GetTabStripModel();
+    tab_strip_model_ = panel->window()->GetTabStripModel();
     tab_strip_model_->AddObserver(this);
     TrackActive();
-    panel_->embedder()->ShowUI();
+    panel->embedder()->ShowUI();
     RefreshModels(args);
   }
 
@@ -691,11 +698,12 @@ class PanelHandler : public content::WebUIMessageHandler,
   }
 
   void Close(const base::ListValue& args) {
-    if (IsJavascriptAllowed() && args.empty() && panel_->embedder()) {
+    auto* panel = GetPanel();
+    if (IsJavascriptAllowed() && args.empty() && panel && panel->embedder()) {
       if (chat_loader_) {
         Finish("");
       }
-      panel_->embedder()->CloseUI();
+      panel->embedder()->CloseUI();
     }
   }
 
@@ -717,7 +725,6 @@ class PanelHandler : public content::WebUIMessageHandler,
     }
   }
 
-  const raw_ptr<PanelUI> panel_;
   raw_ptr<TabStripModel> tab_strip_model_ = nullptr;
   std::optional<Attachment> context_;
   uint64_t capture_id_ = 0;
@@ -759,7 +766,7 @@ bool PanelUIConfig::IsWebUIEnabled(content::BrowserContext* context) {
 PanelUI::PanelUI(content::WebUI* web_ui)
     : TopChromeWebUIController(web_ui, /*enable_chrome_send=*/true) {
   AddResources(web_ui, kPanelHost, true);
-  web_ui->AddMessageHandler(std::make_unique<PanelHandler>(this));
+  web_ui->AddMessageHandler(std::make_unique<PanelHandler>());
 }
 
 PanelUI::~PanelUI() = default;
