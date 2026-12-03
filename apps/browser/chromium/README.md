@@ -1,16 +1,30 @@
 # KERNOVA on Chromium for Linux
 
-This downstream source overlay builds the Linux amd64 browser directly from the Chromium tag and revision in [upstream.json](upstream.json). The Chromium Views toolbar owns **Ask AI** and the native side-panel registry hosts the Ollama UI. The New Tab page and panel reuse the English KERNOVA markup, stylesheet, icons and bundled photographs from the 0.1.4 preview. The three [reference screenshots](../README.md#linux-screenshots) show that installed preview.
+This downstream source overlay builds the Linux amd64 browser directly from the Chromium tag and revision in [upstream.json](upstream.json). The Chromium Views toolbar owns **Ask AI** and the native side-panel registry hosts the Ollama UI. The New Tab page and panel reuse the English KERNOVA markup, stylesheet, icons and bundled photographs from the 0.1.4 preview. The screenshots below show the installed direct Chromium preview.
 
 The native address bar and New Tab search use Chromium's selected engine. The Ollama messages are registered only for the trusted internal sidebar. The browser process uses a fixed HTTP loopback endpoint with proxy bypass, no credentials and rejected redirects. Page capture runs in an isolated world in the active main frame on explicit request. Each streamed answer retains the title and URL from its attachment. Installed packages put the Chromium profile and managed device policies in KERNOVA-specific paths.
 
-## Development status
+## Linux preview 158.0.8127.107
 
-On 1 December 2026, the Debian 13.8 amd64 guest generated the GN build for Chromium 158.0.8127.88 and passed the WebUI header dependency check. Chromium's own Clang compiled the KERNOVA sidebar and toolbar button, the Views toolbar, the native side-panel action registration, the popup navigator, the WebUI registrations and the New Tab rewrite. The linked Linux sandbox helper returned API version 1. The full build started on six hardware-accelerated virtual CPUs with 14 GiB of guest memory. The [0.1.5 package](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) is the published Electron preview. An installed-window test and a downloadable package for this direct Chromium build are pending.
+The [GitHub developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107) provides three Debian 13 amd64 packages and their SHA-256 manifest. Download the three matching packages and install them together with `sudo apt install ./kernova-chromium*158.0.8127.107-1_amd64.deb`. The direct preview uses the `kernova-chromium` launcher and its own profile.
 
-In the same guest, all 143 KERNOVA repository tests passed. The popup test was also exercised against Debian Chromium 156.0.8078.114 with Seccomp-BPF enabled. A regular link opened in the foreground, Ctrl-click and middle-click opened in the background, and a POST form preserved its body, referrer and opener. The control browser opened the banner in another window. The KERNOVA test requires it to open in the original window.
+On 3 December 2026, the three release packages were installed in a Debian 13.8 amd64 QEMU/WHPX guest. Chromium reported Seccomp-BPF enabled. A pointer click on the live Ferox banner at RSPS List opened its Discord invite in a foreground tab in the original window. The original tab remained open. Native regression checks covered background and foreground tabs, request method and body, referrer, opener, history, focus, resizing, downloaded file contents, denied devices and shutdown persistence. Canceling a close retained the unsaved text and tabs. The sidebar closed and reopened without ending the browser.
 
-AppStream 1.0.5 validated the direct package's metadata and composed a local catalog containing the developer **KERNOVA OS**, the desktop launcher and both 64- and 128-pixel icons. This development package uses the separate component ID `com.kernova_os.KernovaChromium`. The public Discover listing for version 0.1.5 uses `com.kernova_os.KernovaBrowser`.
+The loopback test confirmed explicit capture, form exclusion and an answer source that persisted after navigation. The installed browser also streamed a genuine `qwen2.5-coder:7b` response from host Ollama over a loopback-only SSH forward. Browsing continued during inference, **Stop** retained the partial response, an unavailable model produced Ollama HTTP 404, and delaying delivery of a real response exercised the native 90-second timeout. New Tab and address-bar searches produced zero inference requests. The tests used disposable browser profiles.
+
+### Screenshots from the installed package
+
+**New Tab with Nature**
+
+![KERNOVA New Tab with the Yosemite photograph](../../../docs/evidence/browser-chromium-158/01-nature-new-tab.png)
+
+**Space wallpaper and motion control**
+
+![KERNOVA Change background picker with Space selected](../../../docs/evidence/browser-chromium-158/02-background-picker.png)
+
+**City wallpaper and Ollama sidebar**
+
+![KERNOVA sidebar showing a real local Ollama answer](../../../docs/evidence/browser-chromium-158/03-ollama-sidebar.png)
 
 ## Build in a dedicated Linux guest
 
@@ -29,6 +43,7 @@ Install the generated package in the guest. Test it with a temporary profile, Xv
 cd apps/browser
 sudo apt install ./release/chromium/*/kernova-chromium_*_amd64.deb
 dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24' bash -euc '
+  export ACCESSIBILITY_ENABLED=1 GTK_MODULES=gail:atk-bridge
   openbox & wm=$!
   trap "kill $wm 2>/dev/null || true" EXIT
   /usr/bin/python3 chromium/smoke-linux.py
@@ -41,4 +56,4 @@ The native smoke test loads the browser's own WebUI, decodes a bundled photo, pa
 
 The [GitHub Actions workflow on main](https://github.com/upnexlpd-blip/kernova-os/actions/workflows/chromium-stable-linux.yml) is scheduled every ten minutes. It reads Google's Stable feed, resolves the corresponding Chromium Git tag, and updates the version and revision in this branch when they change. GitHub controls actual scheduling times.
 
-To enable automatic binary builds, register the dedicated Linux amd64 build runner with the label `kernova-chromium` and set the repository variable `KERNOVA_CHROMIUM_RUNNER` to that label. The build checks out the recorded development commit. It publishes a separate GitHub prerelease only after compiling, installing and exercising the sandboxed browser. KERNOVA's signed APT channel distributes the Electron preview separately.
+To enable automatic binary builds, register the dedicated Linux amd64 build runner with the label `kernova-chromium` and set the repository variable `KERNOVA_CHROMIUM_RUNNER` to that label. The build checks out the recorded development commit. It publishes a separate GitHub prerelease only after compiling, installing and exercising the sandboxed browser. KERNOVA's signed APT publisher uses separately approved package hashes for each browser preview.
