@@ -99,15 +99,20 @@ jobs:
             mkdir -p artifacts/chromium-debs
             while read -r hash file; do
               [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
-              [[ "$file" =~ ^(kernova-chromium(-common|-binary)?)_([0-9]+(\.[0-9]+){3})-[0-9]+_amd64\.deb$ ]]
+              [[ "$file" =~ ^(kernova-chromium(-common|-binary)?)_([0-9]+(\.[0-9]+){3})-([1-9][0-9]*)_amd64\.deb$ ]]
               package="${BASH_REMATCH[1]}"
               version="${BASH_REMATCH[3]}"
+              revision="${BASH_REMATCH[5]}"
+              release_tag="kernova-chromium-$version"
+              if [[ "$revision" != 1 ]]; then
+                release_tag+="-$revision"
+              fi
               cached="build/public-channel/pool/main/k/$package/$file"
               if [[ -f "$cached" ]]; then
                 cp -- "$cached" "artifacts/chromium-debs/$file"
               else
                 curl --fail --location --retry 3 --output "artifacts/chromium-debs/$file" \
-                  "https://github.com/$GITHUB_REPOSITORY/releases/download/kernova-chromium-$version/$file"
+                  "https://github.com/$GITHUB_REPOSITORY/releases/download/$release_tag/$file"
               fi
             done < "$manifest"
             (cd artifacts/chromium-debs && sha256sum -c "$GITHUB_WORKSPACE/$manifest")

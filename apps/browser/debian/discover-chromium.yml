@@ -15,6 +15,8 @@ Description:
   C: >-
     <p>The official KERNOVA OS browser built directly on Chromium for Linux.
     Open websites in tabs, save bookmarks and choose a photographic New Tab background.</p>
+    <p>Place clock, date and weather cards below the address bar or beside the page.
+    Select a city for live conditions. The weather card changes its photograph with the forecast and local daylight.</p>
     <p>Use the sidebar to ask an installed Ollama model a question.
     Choose Use current page to attach text from the active tab.</p>
 Categories:
@@ -25,6 +27,7 @@ Keywords:
     - browser
     - Chromium
     - Ollama
+    - Weather
 Url:
   homepage: https://kernova-os.com/
   bugtracker: https://github.com/upnexlpd-blip/kernova-os/issues
