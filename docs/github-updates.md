@@ -96,3 +96,5 @@ Increase the version in `product.json` and `packages/debian/changelog` and push 
 A browser-only release updates the approved browser checksum and its Discover catalog. The stable publisher then includes the tested amd64 package under its own version and refreshes the same signed APT index.
 
 The primary key fingerprint is `7656 A706 E55A 3F68 686D E0FD B9EF 5C29 B220 41E8`. Renew the signing subkey before November 2029 and distribute the refreshed public key through the current trusted channel. The primary private key stays outside GitHub. The publishing workflow uses GitHub Actions secrets for the signing subkey and the package repository deploy key.
+
+The amd64 release may have separate executable data and runtime packages. Discover installs the matching dependencies automatically. For a manual GitHub install, download every amd64 package from the same release and pass them to APT together. The package installer verifies the executable checksum and reconstructs it locally. It requires no network access during configuration.

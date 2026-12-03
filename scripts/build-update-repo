@@ -41,7 +41,7 @@ def approved_chromium(debs):
     versions = set()
     for line in manifest.read_text().splitlines():
         digest, filename = line.split()
-        match = re.fullmatch(r"(kernova-chromium(?:-common)?)_([0-9]+(?:\.[0-9]+){3}-[0-9]+)_amd64\.deb", filename)
+        match = re.fullmatch(r"(kernova-chromium(?:-common|-binary)?)_([0-9]+(?:\.[0-9]+){3}-[0-9]+)_amd64\.deb", filename)
         if not match or not re.fullmatch("[0-9a-f]{64}", digest) or filename in expected:
             raise ValueError("Invalid Chromium release manifest.")
         expected[filename] = (digest, match[1], match[2])

@@ -1,0 +1,107 @@
+#!/bin/bash
+# Prepare publishable Debian packages for the signed Git-backed repository.
+set -euo pipefail
+input=$(realpath -- "${1:?Supply the original Chromium deb}")
+destination=$(realpath -m -- "${2:?Supply an empty output directory}")
+strip_tool=${3:-strip}
+limit=$((100 * 1024 * 1024))
+
+read -r package version arch < <(dpkg-deb -W --showformat='${Package} ${Version} ${Architecture}\n' "$input")
+[[ "$package" == kernova-chromium && "$version" =~ ^[0-9]+(\.[0-9]+){3}-[0-9]+$ && "$arch" == amd64 ]]
+main="${package}_${version}_${arch}.deb"
+[[ "$(basename -- "$input")" == "$main" ]]
+mkdir -p "$destination"
+[[ -z $(ls -A -- "$destination") ]]
+if (( $(stat -c %s "$input") < limit )); then
+    cp -- "$input" "$destination/$main"
+    exit 0
+fi
+
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+application=opt/kernova-chromium
+parts=usr/lib/kernova-chromium
+dpkg-deb --raw-extract "$input" "$temp/main"
+for staged in common binary; do
+    install -d -m755 "$temp/$staged/DEBIAN"
+done
+install -d -m755 "$temp/common/$application" "$temp/main/$parts" "$temp/binary/$parts"
+
+for file in "$temp/main/$application"/*; do
+    case "${file##*/}" in chrome|chrome-sandbox) continue ;; esac
+    mv -- "$file" "$temp/common/$application/"
+done
+executable="$temp/main/$application/chrome"
+"$strip_tool" --strip-unneeded "$executable"
+read -r digest _ < <(sha256sum "$executable")
+[[ $(stat -c %a "$temp/main/$application/chrome-sandbox") == 4755 ]]
+
+# A Chromium ELF may exceed GitHub's blob limit even when compressed. Store two
+# halves of a single XZ stream and reconstruct the validated executable offline.
+xz --threads=1 --x86 --lzma2=preset=9e -c -- "$executable" > "$temp/chrome.xz"
+bytes=$(stat -c %s "$temp/chrome.xz")
+split -b "$(( (bytes + 1) / 2 ))" -d -a 1 "$temp/chrome.xz" "$temp/chrome.part"
+install -m644 "$temp/chrome.part0" "$temp/main/$parts/chrome.part0"
+install -m644 "$temp/chrome.part1" "$temp/binary/$parts/chrome.part1"
+rm -- "$executable"
+
+sed -i "s/^Depends: /Depends: kernova-chromium-common (= $version), kernova-chromium-binary (= $version), xz-utils, /" "$temp/main/DEBIAN/control"
+grep -Fq "Depends: kernova-chromium-common (= $version), kernova-chromium-binary (= $version)" "$temp/main/DEBIAN/control"
+cat > "$temp/main/DEBIAN/postinst" <<POSTINST
+#!/bin/bash
+set -euo pipefail
+if [[ \$1 == configure ]]; then
+    cd /opt/kernova-chromium
+    tmp=\$(mktemp .chrome.XXXXXXXX)
+    trap 'rm -f -- "\$tmp"' EXIT
+    cat /usr/lib/kernova-chromium/chrome.part{0,1} | xz -dc > "\$tmp"
+    printf '%s  %s\n' '$digest' "\$tmp" | sha256sum --check --status
+    chmod 0755 "\$tmp"
+    mv -fT -- "\$tmp" chrome
+fi
+POSTINST
+cat > "$temp/main/DEBIAN/postrm" <<'POSTRM'
+#!/bin/sh
+set -eu
+case "$1" in
+    remove|purge)
+        rm -f -- /opt/kernova-chromium/chrome
+        rmdir /opt/kernova-chromium 2>/dev/null || true
+        ;;
+esac
+POSTRM
+chmod 0755 "$temp/main/DEBIAN/postinst" "$temp/main/DEBIAN/postrm"
+
+for staged in common binary; do
+    case "$staged" in
+        common) description='Runtime libraries and resources for KERNOVA Browser (Chromium)' ;;
+        binary) description='Compressed executable data for KERNOVA Browser (Chromium)' ;;
+    esac
+    cat > "$temp/$staged/DEBIAN/control" <<CONTROL
+Package: kernova-chromium-$staged
+Version: $version
+Replaces: kernova-chromium (<= $version)
+Architecture: amd64
+Maintainer: KERNOVA OS contributors <maintainers@kernova.invalid>
+Section: web
+Priority: optional
+Description: $description
+CONTROL
+done
+
+for staged in main common binary; do
+    name=$package
+    if [[ "$staged" != main ]]; then name="$name-$staged"; fi
+    output="${name}_${version}_${arch}.deb"
+    if [[ "$staged" == common ]]; then
+        dpkg-deb --root-owner-group --threads-max=2 -Zxz -z9 --build "$temp/$staged" "$temp/$output"
+    else
+        dpkg-deb --root-owner-group -Znone --build "$temp/$staged" "$temp/$output"
+    fi
+    if (( $(stat -c %s "$temp/$output") >= limit )); then
+        echo "Package exceeds the signed pool's Git blob limit: $output" >&2
+        exit 1
+    fi
+    dpkg-deb --info "$temp/$output" >/dev/null
+done
+cp -- "$temp/"*.deb "$destination/"
