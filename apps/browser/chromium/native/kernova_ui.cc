@@ -2,6 +2,7 @@
 #include "chrome/browser/ui/webui/kernova/kernova_ui.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -16,6 +17,7 @@
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted_memory.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
@@ -43,6 +45,7 @@
 #include "content/public/common/url_constants.h"
 #include "net/base/load_flags.h"
 #include "net/base/net_errors.h"
+#include "net/base/url_util.h"
 #include "net/http/http_response_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/resource_request.h"
@@ -179,6 +182,19 @@ struct Resource {
   bool encoded = false;
 };
 
+Resource FindWallpaperResource(std::string_view path) {
+  if (path == "assets/wallpapers/space.jpg") {
+    return {resources::kSpace, true};
+  }
+  if (path == "assets/wallpapers/nature.jpg") {
+    return {resources::kNature, true};
+  }
+  if (path == "assets/wallpapers/city.jpg") {
+    return {resources::kCity, true};
+  }
+  return {};
+}
+
 Resource FindResource(bool panel, std::string_view path) {
   if (path.empty() || path == "index.html") {
     return {panel ? resources::kPanelHtml : resources::kNewTabHtml};
@@ -195,27 +211,15 @@ Resource FindResource(bool panel, std::string_view path) {
   if (path == "new-tab.js" && !panel) {
     return {resources::kNewTab};
   }
-  if (!panel) {
-    if (path == "assets/wallpapers/space.jpg") {
-      return {resources::kSpace, true};
-    }
-    if (path == "assets/wallpapers/nature.jpg") {
-      return {resources::kNature, true};
-    }
-    if (path == "assets/wallpapers/city.jpg") {
-      return {resources::kCity, true};
-    }
-  }
-  return {};
+  return panel ? Resource() : FindWallpaperResource(path);
 }
 
 bool HandlesResource(bool panel, const std::string& path) {
   return !FindResource(panel, path).body.empty();
 }
 
-void SendResource(bool panel, const std::string& path,
-                  content::WebUIDataSource::GotDataCallback callback) {
-  auto resource = FindResource(panel, path);
+void ReplyWithResource(Resource resource,
+                       content::WebUIDataSource::GotDataCallback callback) {
   std::string bytes;
   if (resource.encoded) {
     CHECK(base::Base64Decode(resource.body, &bytes));
@@ -224,6 +228,11 @@ void SendResource(bool panel, const std::string& path,
   }
   std::move(callback).Run(
       base::MakeRefCounted<base::RefCountedString>(std::move(bytes)));
+}
+
+void SendResource(bool panel, const std::string& path,
+                  content::WebUIDataSource::GotDataCallback callback) {
+  ReplyWithResource(FindResource(panel, path), std::move(callback));
 }
 
 void AddResources(content::WebUI* ui, const char* host, bool panel) {
@@ -315,6 +324,108 @@ class NewTabHandler : public content::WebUIMessageHandler {
   }
 };
 
+constexpr auto kWidgetWeatherAnnotation = net::DefineNetworkTrafficAnnotation(
+    "kernova_widget_weather",
+    R"(
+      semantics {
+        sender: "KERNOVA Weather widget"
+        description: "Finds a city and retrieves current weather from Open-Meteo."
+        trigger: "The user searches for a city, selects a result, or views an enabled widget with a saved city."
+        data: "City search text or coordinates of the selected city."
+        destination: WEBSITE
+      }
+      policy {
+        cookies_allowed: NO
+        setting: "Weather is off by default. Enable it in Widgets and choose a city."
+        policy_exception_justification: "This is an optional downstream widget."
+      })");
+
+class WidgetWeatherHandler : public content::WebUIMessageHandler {
+ public:
+  void RegisterMessages() override {
+    web_ui()->RegisterMessageCallback(
+        "kernovaWidgetCity", base::BindRepeating(&WidgetWeatherHandler::FindCity,
+                                               base::Unretained(this)));
+    web_ui()->RegisterMessageCallback(
+        "kernovaWidgetForecast", base::BindRepeating(&WidgetWeatherHandler::Forecast,
+                                                   base::Unretained(this)));
+  }
+
+ private:
+  void FindCity(const base::ListValue& args) {
+    if (args.size() != 2 || !args[0].is_int() || !args[1].is_string()) {
+      return;
+    }
+    const auto& city = args[1].GetString();
+    if (city.size() < 2 || city.size() > 320) {
+      return;
+    }
+    const GURL endpoint("https://geocoding-api.open-meteo.com/v1/search"
+                        "?count=5&language=en&format=json");
+    Start(args[0].GetInt(), net::AppendQueryParameter(endpoint, "name", city),
+          city_request_);
+  }
+
+  void Forecast(const base::ListValue& args) {
+    if (args.size() != 3 || !args[0].is_int() ||
+        (!args[1].is_double() && !args[1].is_int()) ||
+        (!args[2].is_double() && !args[2].is_int())) {
+      return;
+    }
+    const double latitude = args[1].GetDouble();
+    const double longitude = args[2].GetDouble();
+    if (!std::isfinite(latitude) || std::abs(latitude) > 90 ||
+        !std::isfinite(longitude) || std::abs(longitude) > 180) {
+      return;
+    }
+    const GURL endpoint("https://api.open-meteo.com/v1/forecast"
+                        "?current=temperature_2m,apparent_temperature,weather_code,is_day"
+                        "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                        "&forecast_days=1&temperature_unit=celsius&timezone=auto");
+    auto url = net::AppendQueryParameter(endpoint, "latitude",
+                                         base::NumberToString(latitude));
+    url = net::AppendQueryParameter(url, "longitude",
+                                    base::NumberToString(longitude));
+    Start(args[0].GetInt(), url, forecast_request_);
+  }
+
+  void Start(int id, const GURL& url,
+             std::unique_ptr<network::SimpleURLLoader>& slot) {
+    AllowJavascript();
+    auto request = std::make_unique<network::ResourceRequest>();
+    request->url = url;
+    request->credentials_mode = network::mojom::CredentialsMode::kOmit;
+    request->redirect_mode = network::mojom::RedirectMode::kError;
+    slot = network::SimpleURLLoader::Create(std::move(request), kWidgetWeatherAnnotation);
+    slot->SetTimeoutDuration(base::Seconds(8));
+    auto* partition = web_ui()->GetWebContents()->GetBrowserContext()
+                          ->GetDefaultStoragePartition();
+    slot->DownloadToString(partition->GetURLLoaderFactoryForBrowserProcess().get(),
+                           base::BindOnce(&WidgetWeatherHandler::Reply,
+                                          weak_.GetWeakPtr(), id),
+                           128 * 1024);
+  }
+
+  void Reply(int id, std::optional<std::string> text) {
+    if (!IsJavascriptAllowed()) {
+      return;
+    }
+    auto value = text ? base::JSONReader::ReadDict(*text, base::JSON_PARSE_RFC)
+                      : std::nullopt;
+    CallJavascriptFunction("window.kernovaWidgetWeatherResponse", id,
+                           value ? base::Value(std::move(*value)) : base::Value());
+  }
+
+  void OnJavascriptDisallowed() override {
+    weak_.InvalidateWeakPtrs();
+    city_request_.reset();
+    forecast_request_.reset();
+  }
+
+  std::unique_ptr<network::SimpleURLLoader> city_request_;
+  std::unique_ptr<network::SimpleURLLoader> forecast_request_;
+  base::WeakPtrFactory<WidgetWeatherHandler> weak_{this};
+};
 struct Attachment {
   std::string title;
   GURL url;
@@ -755,6 +866,69 @@ NewTabUI::NewTabUI(content::WebUI* web_ui) : content::WebUIController(web_ui) {
   web_ui->AddMessageHandler(std::make_unique<NewTabHandler>());
 }
 NewTabUI::~NewTabUI() = default;
+
+Resource FindWidgetResource(std::string_view path) {
+  if (path.empty() || path == "index.html") {
+    return {resources::kWidgetsHtml};
+  }
+  if (path == "widgets.css") {
+    return {resources::kWidgetsCss};
+  }
+  if (path == "widgets.js") {
+    return {resources::kWidgetsJs};
+  }
+  constexpr std::string_view weather_prefix = "assets/weather/";
+  if (path.starts_with(weather_prefix)) {
+    path.remove_prefix(weather_prefix.size());
+    constexpr std::pair<std::string_view, std::string_view> kWeatherPhotos[] = {
+        {"clear-day.jpg", resources::kWeatherClearDay},
+        {"clear-night.jpg", resources::kWeatherClearNight},
+        {"cloudy.jpg", resources::kWeatherCloudy},
+        {"rain.jpg", resources::kWeatherRain},
+        {"snow.jpg", resources::kWeatherSnow},
+        {"storm.jpg", resources::kWeatherStorm},
+        {"fog.jpg", resources::kWeatherFog},
+    };
+    for (const auto& [name, photo] : kWeatherPhotos) {
+      if (path == name) {
+        return {photo, true};
+      }
+    }
+    return {};
+  }
+  return FindWallpaperResource(path);
+}
+
+WidgetsUI::WidgetsUI(content::WebUI* web_ui)
+    : content::WebUIController(web_ui) {
+  auto* source = content::WebUIDataSource::CreateAndAdd(
+      web_ui->GetWebContents()->GetBrowserContext(), kWidgetsHost);
+  using Directive = network::mojom::CSPDirectiveName;
+  source->OverrideContentSecurityPolicy(Directive::DefaultSrc, "default-src 'none';");
+  source->OverrideContentSecurityPolicy(Directive::ScriptSrc, "script-src 'self';");
+  source->OverrideContentSecurityPolicy(Directive::StyleSrc, "style-src 'self';");
+  source->OverrideContentSecurityPolicy(Directive::ImgSrc, "img-src 'self';");
+  source->OverrideContentSecurityPolicy(Directive::ConnectSrc, "connect-src 'none';");
+  source->OverrideContentSecurityPolicy(Directive::FormAction, "form-action 'none';");
+  web_ui->AddMessageHandler(std::make_unique<WidgetWeatherHandler>());
+  source->SetRequestFilter(
+      base::BindRepeating([](const std::string& path) {
+        return !FindWidgetResource(path).body.empty();
+      }),
+      base::BindRepeating([](const std::string& path,
+                             content::WebUIDataSource::GotDataCallback reply) {
+        ReplyWithResource(FindWidgetResource(path), std::move(reply));
+      }));
+}
+WidgetsUI::~WidgetsUI() = default;
+WEB_UI_CONTROLLER_TYPE_IMPL(WidgetsUI)
+
+WidgetsUIConfig::WidgetsUIConfig()
+    : DefaultWebUIConfig(content::kChromeUIScheme, kWidgetsHost) {}
+
+bool WidgetsUIConfig::IsWebUIEnabled(content::BrowserContext* context) {
+  return Profile::FromBrowserContext(context)->IsRegularProfile();
+}
 
 PanelUIConfig::PanelUIConfig() :
     DefaultTopChromeWebUIConfig(content::kChromeUIScheme, kPanelHost) {}

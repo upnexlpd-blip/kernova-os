@@ -37,6 +37,7 @@ def add_web_ui(text):
     return replace_once(text, anchor, """#if BUILDFLAG(IS_LINUX)
   map.AddWebUIConfig(std::make_unique<kernova::NewTabUIConfig>());
   map.AddWebUIConfig(std::make_unique<kernova::PanelUIConfig>());
+  map.AddWebUIConfig(std::make_unique<kernova::WidgetsUIConfig>());
 #endif
 """ + anchor)
 
@@ -77,6 +78,7 @@ def add_toolbar_button(text):
     text = replace_once(text, anchor, anchor + """
 #if BUILDFLAG(IS_LINUX)
 #include "chrome/browser/ui/webui/kernova/kernova_toolbar.h"
+#include "chrome/browser/ui/webui/kernova/kernova_widgets_dock.h"
 #endif
 """)
     anchor = ("    location_bar_ = toolbar_webview_->GetLocationBar();\n  }\n\n"
@@ -88,10 +90,49 @@ def add_toolbar_button(text):
   if (browser_->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
       browser_->GetProfile()->IsRegularProfile()) {
     AddChildView(kernova::CreateAskButton(*browser_));
+    AddChildView(kernova::CreateWidgetsButton(browser_->GetProfile(), *browser_view_));
   }
 #endif
 
   bool is_glic_left_of_profile =""")
+
+
+def add_widgets_layout(text):
+    includes = '#include "chrome/browser/ui/views/frame/multi_contents_view.h"'
+    text = replace_once(text, includes, includes + """
+#if BUILDFLAG(IS_LINUX)
+#include "chrome/browser/ui/webui/kernova/kernova_widgets_dock.h"
+#endif
+""")
+    anchor = "  int content_left = params.visual_client_area.x();"
+    return replace_once(text, anchor, """#if BUILDFLAG(IS_LINUX)
+  if (auto* widgets = kernova::WidgetsDock::Find(*views().browser_view)) {
+    gfx::Rect bounds;
+    const auto position = widgets->dock_position();
+    const gfx::Rect area = params.visual_client_area;
+    if (position != kernova::DockPosition::kHidden &&
+        delegate().IsToolbarVisible() && area.height() >= 225) {
+      const bool compact = position == kernova::DockPosition::kTop ||
+                           area.width() < 490;
+      if (compact) {
+        bounds = gfx::Rect(area.x(), area.y(), area.width(), 126);
+        params.SetTop(bounds.bottom());
+        unclipped_contents_region.set_y(bounds.bottom());
+        unclipped_contents_region.set_height(params.visual_client_area.height());
+      } else {
+        const int width = std::min(260, area.width() / 3);
+        const bool left = position == kernova::DockPosition::kLeft;
+        bounds = gfx::Rect(left ? area.x() : area.right() - width, area.y(),
+                           width, area.height());
+        params.InsetHorizontal(width, left);
+        InsetHorizontal(unclipped_contents_region, width, left);
+      }
+    }
+    layout.AddChild(widgets, bounds, !bounds.IsEmpty());
+  }
+#endif
+
+""" + anchor)
 
 
 def linux_world(text):
@@ -188,8 +229,13 @@ def changes():
         f"{WEBUI}/BUILD.gn": lambda value: linux_dep(value, "configs", f"//{DEST}"),
         f"{WEBUI}/chrome_web_ui_configs.cc": add_web_ui,
         f"{CHROME}/chrome_content_browser_client.cc": rewrite_new_tab,
-        f"{TOOLBAR}/BUILD.gn": lambda value: linux_dep(value, "impl", f"//{DEST}:toolbar"),
+        f"{TOOLBAR}/BUILD.gn": lambda value: linux_dep(
+            linux_dep(value, "impl", f"//{DEST}:toolbar"), "impl", f"//{DEST}:widgets_dock"),
         f"{TOOLBAR}/toolbar_view.cc": add_toolbar_button,
+        f"{CHROME}/ui/views/frame/BUILD.gn": lambda value: linux_dep(
+            value, "browser_view_tabbed_layout_impl", f"//{DEST}:widgets_dock"),
+        f"{CHROME}/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc":
+            add_widgets_layout,
         f"{CHROME}/ui/side_panel/side_panel_entry_id.h": side_panel_entry,
         f"{CHROME}/ui/actions/chrome_action_id.h": lambda value: replace_once(
             value, "  E(kActionSidePanelShowLens) ",
@@ -202,9 +248,10 @@ def changes():
         f"{CHROME}/ui/navigator/browser_navigator.cc": open_web_popups_in_tabs,
         "chrome/app/generated_resources.grd": panel_string,
         "tools/metrics/histograms/metadata/page/histograms.xml":
-            lambda value: add_variant(add_variant(add_variant(value, "WebUIName",
-                ".KernovaPanel"), "WebUIHost", "kernova-new-tab"), "WebUIHost",
-                "kernova-panel.top-chrome"),
+            lambda value: add_variant(add_variant(add_variant(add_variant(add_variant(
+                value, "WebUIName", ".KernovaPanel"), "WebUIHost", "kernova-new-tab"),
+                "WebUIHost", "kernova-panel.top-chrome"), "WebUIName", ".KernovaWidgets"),
+                "WebUIHost", "kernova-widgets"),
         "tools/metrics/histograms/metadata/browser/histograms.xml":
             lambda value: add_variant(value, "SidePanelEntry", "Kernova"),
     }
@@ -267,6 +314,9 @@ def resource_html():
 def resource_header():
     home, side = resource_html()
     resources = {
+        "WidgetsHtml": (HERE / "ui/widgets.html").read_text(encoding="utf-8"),
+        "WidgetsCss": (HERE / "ui/widgets.css").read_text(encoding="utf-8"),
+        "WidgetsJs": (HERE / "ui/widgets.js").read_text(encoding="utf-8"),
         "NewTabHtml": home,
         "PanelHtml": side,
         "Styles": (BROWSER / "ui/styles.css").read_text(encoding="utf-8"),
@@ -281,9 +331,22 @@ def resource_header():
             raise ValueError(f"unexpected C++ raw string terminator in {key}")
         data.append(f'inline constexpr char k{key}Bytes[] = R"kvn({value})kvn";\n')
         data.append(f'inline constexpr std::string_view k{key}{{k{key}Bytes, sizeof(k{key}Bytes) - 1}};\n')
-    for scene in ("Space", "Nature", "City"):
-        image = (BROWSER / "ui/assets/wallpapers" / (scene.lower() + ".jpg")).read_bytes()
-        encoded = base64.b64encode(image).decode("ascii")
+    wallpapers = BROWSER / "ui/assets/wallpapers"
+    weather = HERE / "ui/assets/weather"
+    photographs = {
+        "Space": wallpapers / "space.jpg",
+        "Nature": wallpapers / "nature.jpg",
+        "City": wallpapers / "city.jpg",
+        "WeatherClearDay": weather / "clear-day.jpg",
+        "WeatherClearNight": weather / "clear-night.jpg",
+        "WeatherCloudy": weather / "cloudy.jpg",
+        "WeatherRain": weather / "rain.jpg",
+        "WeatherSnow": weather / "snow.jpg",
+        "WeatherStorm": weather / "storm.jpg",
+        "WeatherFog": weather / "fog.jpg",
+    }
+    for scene, path in photographs.items():
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
         data.append(f"inline constexpr char k{scene}Bytes[] =\n")
         data.extend(f'    "{encoded[pos:pos + 4096]}"\n' for pos in range(0, len(encoded), 4096))
         data.append(f';\ninline constexpr std::string_view k{scene}{{k{scene}Bytes, sizeof(k{scene}Bytes) - 1}};\n')

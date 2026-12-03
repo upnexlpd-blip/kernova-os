@@ -26,6 +26,28 @@ The loopback test confirmed explicit capture, form exclusion and an answer sourc
 
 ![KERNOVA sidebar showing a real local Ollama answer](../../../docs/evidence/browser-chromium-158/03-ollama-sidebar.png)
 
+## Browser widgets
+
+Use **Widgets** next to **Ask AI** to choose **Below address bar**, **Left side**, **Right side**, or **Hide**. The dock is browser chrome and stays open when the active page changes. **Customize** enables or disables Clock, Date and Weather and moves individual cards earlier in the row or column. The cards, their order and the chosen weather location are saved in the browser profile.
+
+Weather starts disabled. Enable it under **Customize**, search for a city and choose a result. The widget shows current conditions in Celsius, including apparent temperature, daily highs and lows, and the maximum precipitation probability for the day. It checks for updates every 15 minutes while the dock is visible. The photograph follows the current condition and local daylight for the chosen city, with scenes for clear day, clear night, cloud, rain, snow, thunderstorms and fog. Unavailable forecasts show the last reading for that city if one exists. When the widget has no reading, it uses a neutral background.
+
+Open-Meteo receives the city search and selected coordinates through two fixed HTTPS endpoints in the browser process. The widget does not request the device location or receive the contents of any tab. Weather photographs are bundled with the browser, so changing the scene generates no image requests to external services. Clock and Date work offline. The space between cards shows the browser surface. The package includes [wallpaper credits](../ui/assets/wallpapers/CREDITS.md) and [weather photograph credits](ui/assets/weather/CREDITS.md).
+
+**Live Weather in Skopje, Los Angeles and Sapporo**
+
+![Three Weather cards from the same Linux package with live forecasts for three cities](../../../docs/evidence/chromium-linux-158.0.8127.107-6/weather-cities.png)
+
+**Widgets alongside a webpage**
+
+![Weather, Date and Clock in the right dock while a page is open](../../../docs/evidence/chromium-linux-158.0.8127.107-6/widgets-light.png)
+
+**Widgets below the address bar**
+
+![Weather, Date and Clock in a horizontal dock below the address bar](../../../docs/evidence/chromium-linux-158.0.8127.107-6/widgets-under-address.png)
+
+Release 158.0.8127.107-6 is packaged by setting `KERNOVA_PACKAGE_REVISION=6` when invoking `package-linux.sh`. The signed Discover repository uses the split packages built from that package.
+
 ## Build in a dedicated Linux guest
 
 Use an amd64 Linux guest with at least 100 GB of free disk space. A guest with 200 GB of disk and 16 GB of memory leaves room for the checkout and first build. Resolve its runtime and test dependencies through the signed distribution package archive. Follow the [Chromium checkout and system dependency guide](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/build_instructions.md) and run Chromium's checked-out `build/install-build-deps.sh` once to prepare the host. To rebuild automatically across revisions, use the same dedicated build directory and toolchain.

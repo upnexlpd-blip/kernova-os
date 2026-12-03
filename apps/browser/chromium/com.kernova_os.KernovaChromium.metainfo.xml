@@ -9,6 +9,8 @@
   <description>
     <p>The official KERNOVA OS browser for Linux builds directly on Chromium.
     Use tabs, bookmarks and a choice of photographic backgrounds.</p>
+    <p>Keep the clock, calendar date and current weather visible while browsing.
+    Choose a city to see current conditions with a photograph that follows the weather and daylight.</p>
     <p>Open the sidebar to ask an installed Ollama model a question.
     Choose Use current page to attach text from the active tab.</p>
   </description>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KERNOVA Widgets</title>
+  <link rel="stylesheet" href="widgets.css">
+  <script src="widgets.js" defer></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-grid" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="8" height="8" rx="2"></rect>
+      <rect x="15" y="3" width="6" height="6" rx="1.5"></rect>
+      <rect x="3" y="15" width="6" height="6" rx="1.5"></rect>
+      <rect x="13" y="13" width="8" height="8" rx="2"></rect>
+    </symbol>
+    <symbol id="icon-sliders" viewBox="0 0 24 24">
+      <path d="M4 7h5m5 0h6M4 17h9m5 0h2"></path>
+      <circle cx="11.5" cy="7" r="2.5"></circle>
+      <circle cx="15.5" cy="17" r="2.5"></circle>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.5"></circle>
+      <path d="M12 7v5l3.5 2"></path>
+    </symbol>
+    <symbol id="icon-date" viewBox="0 0 24 24">
+      <rect x="4" y="6" width="16" height="15" rx="3"></rect>
+      <path d="M8 3v5m8-5v5M4 11h16m-11 4h.01m3 0h.01m3 0h.01m-6 3h.01m3 0h.01"></path>
+    </symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.1"></circle>
+      <path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4M6.7 17.3l-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3"></path>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24">
+      <path d="M20.7 15A8.7 8.7 0 0 1 9 3.3 8.7 8.7 0 1 0 20.7 15Z"></path>
+    </symbol>
+    <symbol id="icon-moon-cloud" viewBox="0 0 24 24">
+      <path d="M13 10.7A6 6 0 0 1 8.6 3a6.1 6.1 0 0 0-3.7 10.2"></path>
+      <path d="M9 20a3.2 3.2 0 1 1 .9-6.28 4.5 4.5 0 0 1 8.56.83A2.75 2.75 0 1 1 19 20Z"></path>
+    </symbol>
+    <symbol id="icon-cloud" viewBox="0 0 24 24">
+      <path d="M6 18a4 4 0 1 1 1-7.87 5.4 5.4 0 0 1 10.34.9A3.5 3.5 0 1 1 18 18Z"></path>
+    </symbol>
+    <symbol id="icon-partly-cloudy" viewBox="0 0 24 24">
+      <path d="M10.6 9.5a3.9 3.9 0 1 0-5.1 4.2M7 2v2M2 7l1.5 1M13 6l1.5-1M3 3.5l1 1"></path>
+      <path d="M9 20a3.2 3.2 0 1 1 .9-6.28 4.5 4.5 0 0 1 8.56.83A2.75 2.75 0 1 1 19 20Z"></path>
+    </symbol>
+    <symbol id="icon-fog" viewBox="0 0 24 24">
+      <path d="M5 13a3.5 3.5 0 0 1 2-6.7 5 5 0 0 1 9.5.8A3 3 0 0 1 19 13M4 17h16m-13 4h10"></path>
+    </symbol>
+    <symbol id="icon-rain" viewBox="0 0 24 24">
+      <path d="M6 15a3.5 3.5 0 1 1 1-6.85 5 5 0 0 1 9.58.86A3 3 0 1 1 18 15Zm3 3-1.2 2m5.2-2-1.2 2m5.2-2-1.2 2"></path>
+    </symbol>
+    <symbol id="icon-snow" viewBox="0 0 24 24">
+      <path d="M6 14.5a3.5 3.5 0 1 1 1-6.85 5 5 0 0 1 9.58.86A3 3 0 1 1 18 14.5M8 19h.01M12 21h.01M16 19h.01"></path>
+    </symbol>
+    <symbol id="icon-storm" viewBox="0 0 24 24">
+      <path d="M7 15H6a3.5 3.5 0 1 1 1-6.85 5 5 0 0 1 9.58.86A3 3 0 1 1 18 15h-1m-4-2-3 5h3l-2 4"></path>
+    </symbol>
+    <symbol id="icon-up" viewBox="0 0 24 24">
+      <path d="m6 14 6-6 6 6"></path>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="5.5"></circle>
+      <path d="m15 15 4 4"></path>
+    </symbol>
+  </svg>
+  <main aria-label="Browser widgets">
+    <header class="widget-heading">
+      <div class="widget-title">
+        <svg class="icon heading-icon" aria-hidden="true"><use href="#icon-grid"></use></svg>
+        <h1>Widgets</h1>
+      </div>
+      <button id="configure-widgets" class="configure-button" type="button" aria-controls="widget-picker" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#icon-sliders"></use></svg>
+        Customize
+      </button>
+    </header>
+    <section class="widget-tiles" id="widget-tiles" aria-label="Visible widgets"></section>
+    <section id="widget-picker" aria-label="Customize widgets" hidden>
+      <div id="widget-positions"></div>
+      <form id="widget-weather-search" hidden>
+        <label class="weather-field-label" for="widget-city">Weather location</label>
+        <div class="widget-city-query">
+          <input id="widget-city" type="search" placeholder="Enter a city" minlength="2" maxlength="80" required autocomplete="off">
+          <button type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+            Find
+          </button>
+        </div>
+        <p class="provider-note">Open-Meteo receives your city search and the coordinates you select.</p>
+        <p id="widget-city-status" role="status" hidden></p>
+        <div id="widget-city-results"></div>
+      </form>
+    </section>
+  </main>
+  <template id="widget-card-template">
+    <article class="home-widget">
+      <div class="home-widget-icon">
+        <svg class="icon" aria-hidden="true"><use></use></svg>
+      </div>
+      <div class="home-widget-copy">
+        <h2 class="home-widget-label"></h2>
+        <time class="home-widget-value"></time>
+        <p class="home-widget-detail"></p>
+      </div>
+    </article>
+  </template>
+  <template id="widget-weather-metrics-template">
+    <ul class="widget-weather-metrics" aria-label="Weather details" hidden>
+      <li><span class="metric-label">Feels like</span><strong data-metric="feels"></strong></li>
+      <li><span class="metric-label">High</span><strong data-metric="high"></strong></li>
+      <li><span class="metric-label">Low</span><strong data-metric="low"></strong></li>
+      <li title="Highest hourly precipitation probability today"><span class="metric-label">Precip. chance</span><strong data-metric="precipitation"></strong></li>
+    </ul>
+  </template>
+  <template id="widget-icon-template">
+    <svg class="icon" aria-hidden="true"><use></use></svg>
+  </template>
+</body>
+</html>

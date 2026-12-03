@@ -50,3 +50,18 @@ source_set("toolbar") {
     "//url",
   ]
 }
+
+source_set("widgets_dock") {
+  public = [ "kernova_widgets_dock.h" ]
+  sources = [ "kernova_widgets_dock.cc" ]
+  public_deps = [ "//ui/views/controls/webview" ]
+  deps = [
+    "//base",
+    "//skia",
+    "//ui/base",
+    "//ui/base/mojom",
+    "//ui/menus",
+    "//ui/views",
+    "//url",
+  ]
+}

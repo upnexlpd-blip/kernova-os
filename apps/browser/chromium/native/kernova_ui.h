@@ -26,6 +26,22 @@ class NewTabUI : public content::WebUIController {
   ~NewTabUI() override;
 };
 
+inline constexpr char kWidgetsHost[] = "kernova-widgets";
+
+class WidgetsUI : public content::WebUIController {
+ public:
+  explicit WidgetsUI(content::WebUI* web_ui);
+  ~WidgetsUI() override;
+  static constexpr std::string_view GetWebUIName() { return "KernovaWidgets"; }
+  WEB_UI_CONTROLLER_TYPE_DECL();
+};
+
+class WidgetsUIConfig : public content::DefaultWebUIConfig<WidgetsUI> {
+ public:
+  WidgetsUIConfig();
+  bool IsWebUIEnabled(content::BrowserContext* context) override;
+};
+
 class NewTabUIConfig : public content::DefaultWebUIConfig<NewTabUI> {
  public:
   NewTabUIConfig();
