@@ -2,6 +2,12 @@
 
 A desktop developer preview with real Chromium-backed browser tabs and an optional Ollama sidebar. The interface is English. It runs separately from the hosted KERNOVA Search website.
 
+## Direct Chromium preview for Linux
+
+Open Discover and search for **KERNOVA Browser (Chromium)**. KERNOVA OS publishes this Debian 13 amd64 preview as a separate package with its own browser profile. The release is also available from GitHub with three packages and their checksum manifest. [Download the Chromium preview and view screenshots](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107).
+
+The signed public APT download matched the packages tested in the Debian guest. KDE Discover search displayed both browser previews. See the direct Chromium README for the native banner, browser and Ollama test results. [Direct Chromium verification](https://github.com/upnexlpd-blip/kernova-os/tree/browser/chromium-linux/apps/browser/chromium).
+
 ## Linux screenshots
 
 Captured from the installed KERNOVA Browser 0.1.5 package on Debian 13.8 amd64 in QEMU. The bookmarks are sample entries. Ollama was offline.
