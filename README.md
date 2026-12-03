@@ -12,7 +12,7 @@ Start with the [quick start guide](START_HERE.md). See the [project status](STAT
 
 ## KERNOVA Browser for Linux
 
-The [KERNOVA Browser developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) is a separate amd64 application package for Debian 13 and KERNOVA OS. Version 0.1.5 adds theme and colour controls, a bookmarks bar, local Chromium profile tools and terminal launchers for Codex and Claude Code. [Source and installation guide](apps/browser/README.md) · [Three Linux screenshots](apps/browser/README.md#linux-screenshots)
+KERNOVA Browser (Chromium) is available for Debian 13 and KERNOVA OS on amd64. The Weather update adds a widget dock with time, date and live weather for a selected city. Search for **KERNOVA Browser (Chromium)** in Discover. [Current release and screenshots](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-6) · [Installation guide](apps/browser/README.md#direct-chromium-preview-for-linux)
 
 ## First build
 

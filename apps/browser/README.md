@@ -95,14 +95,7 @@ Answers are informational and may contain mistakes. The assistant has no browsin
 
 With the signed KERNOVA APT source enabled, use **Discover → Search → KERNOVA Browser → Install**. In a terminal, use `sudo apt update` and `sudo apt install kernova-browser`. [KERNOVA update guide](../../docs/github-updates.md#install-kernova-browser)
 
-For manual installation, download `kernova-browser_0.1.5_amd64.deb` and `SHA256SUMS` from the [Linux browser release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5). In the download directory:
-
-```sh
-sha256sum -c SHA256SUMS
-sudo apt install ./kernova-browser_0.1.5_amd64.deb
-```
-
-Open **KERNOVA Browser** from the application menu. An older version installed from a Debian package upgrades in place.
+Open **KERNOVA Browser** from the application menu to use the earlier Electron preview. See the [Chromium preview](#direct-chromium-preview-for-linux) for the current download.
 
 ## Build a Linux package or portable preview
 

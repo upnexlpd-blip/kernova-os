@@ -4,7 +4,7 @@ KERNOVA 0.1.3 includes the public signing key and package source. In an installe
 
 ## Install KERNOVA Browser
 
-For the edition built directly on Chromium, search Discover for **KERNOVA Browser (Chromium)** by **KERNOVA OS**. Select **Install**, or run `sudo apt update` followed by `sudo apt install kernova-chromium`. It uses a separate Linux profile and can be installed alongside the Electron preview. The [Chromium release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.88) includes the amd64 Debian packages and checksums.
+For the edition built directly on Chromium, search Discover for **KERNOVA Browser (Chromium)** by **KERNOVA OS**. Select **Install**, or run `sudo apt update` followed by `sudo apt install kernova-chromium`. It uses a separate Linux profile and can be installed alongside the Electron preview. The [current Chromium release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-6) includes the amd64 Debian packages, checksums and screenshots.
 
 On an installed KERNOVA amd64 desktop, open **Discover**, refresh the catalog, search for **KERNOVA Browser**, and choose **Install**. The optional browser is available in the same signed APT archive as the desktop updates. Once installed, newer approved package versions appear in **Updates**.
 
@@ -13,7 +13,7 @@ sudo apt update
 sudo apt install kernova-browser
 ```
 
-The archived browser package is pinned by its [release checksum](../apps/browser/debian/kernova-browser-apt.sha256). The standalone [Linux developer preview](https://github.com/upnexlpd-blip/kernova-os/releases/tag/browser-v0.1.5) is also available.
+The earlier Electron package is pinned by its [release checksum](../apps/browser/debian/kernova-browser-apt.sha256).
 
 On 30 November 2026, Discover 6.3.6 on Debian 13.8 amd64 in QEMU returned one result for KERNOVA Browser. PackageKit installed 0.1.4 from the signed test snapshot and the sandboxed browser launched. APT refreshed the public channel and downloaded the exact approved package. [Signed publication](https://github.com/upnexlpd-blip/kernova-os/actions/runs/46323011464) · [Repository snapshot](https://github.com/upnexlpd-blip/kernova-linux/tree/909d219f7cc13afd8ff4f352d0e34099c2b60b2d)
 
