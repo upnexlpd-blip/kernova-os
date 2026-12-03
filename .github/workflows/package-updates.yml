@@ -8,6 +8,8 @@ on:
       - '.github/workflows/package-updates.yml'
       - 'scripts/build-update-repo'
       - 'apps/browser/debian/kernova-browser-apt.sha256'
+      - 'apps/browser/debian/kernova-chromium-apt.sha256'
+      - 'apps/browser/debian/discover-chromium.yml'
       - 'apps/browser/debian/discover.yml'
       - 'apps/browser/debian/discover-icon.png'
   schedule:
@@ -88,6 +90,28 @@ jobs:
               "https://github.com/$GITHUB_REPOSITORY/releases/download/browser-v$version/$file"
           fi
           (cd artifacts/browser-deb && sha256sum -c "$GITHUB_WORKSPACE/$manifest")
+      - name: Stage the approved direct Chromium release
+        shell: bash
+        run: |
+          set -euo pipefail
+          manifest=apps/browser/debian/kernova-chromium-apt.sha256
+          if [[ -f "$manifest" ]]; then
+            mkdir -p artifacts/chromium-debs
+            while read -r hash file; do
+              [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
+              [[ "$file" =~ ^(kernova-chromium(-common)?)_([0-9]+(\.[0-9]+){3})-[0-9]+_amd64\.deb$ ]]
+              package="${BASH_REMATCH[1]}"
+              version="${BASH_REMATCH[3]}"
+              cached="build/public-channel/pool/main/k/$package/$file"
+              if [[ -f "$cached" ]]; then
+                cp -- "$cached" "artifacts/chromium-debs/$file"
+              else
+                curl --fail --location --retry 3 --output "artifacts/chromium-debs/$file" \
+                  "https://github.com/$GITHUB_REPOSITORY/releases/download/kernova-chromium-$version/$file"
+              fi
+            done < "$manifest"
+            (cd artifacts/chromium-debs && sha256sum -c "$GITHUB_WORKSPACE/$manifest")
+          fi
       - name: Sign, verify and publish the repository
         shell: bash
         env:
@@ -98,8 +122,12 @@ jobs:
           trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
           printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
           unset SIGNING_KEY
+          chromium=()
+          if [[ -f apps/browser/debian/kernova-chromium-apt.sha256 ]]; then
+            chromium=(--chromium-packages artifacts/chromium-debs/*.deb)
+          fi
           python3 scripts/build-update-repo artifacts/debs artifacts/snapshot 7656A706E55A3F68686DE0FDB9EF5C29B22041E8 \
-            --browser-package artifacts/browser-deb/*.deb
+            --browser-package artifacts/browser-deb/*.deb "${chromium[@]}"
           repo=build/public-channel
           rsync -a artifacts/snapshot/ "$repo/"
           install -m644 packages/defaults/kernova.sources "$repo/kernova.sources"

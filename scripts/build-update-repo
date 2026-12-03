@@ -35,18 +35,51 @@ def approved_browser(deb):
     return match[1]
 
 
-def stage_browser_catalog(conf, suite, version):
-    catalog = (BROWSER / "discover.yml").read_text()
-    catalog = catalog.replace("@SUITE@", suite).replace("@VERSION@", version).encode("utf-8")
+def approved_chromium(debs):
+    manifest = BROWSER / "kernova-chromium-apt.sha256"
+    expected = {}
+    versions = set()
+    for line in manifest.read_text().splitlines():
+        digest, filename = line.split()
+        match = re.fullmatch(r"(kernova-chromium(?:-common)?)_([0-9]+(?:\.[0-9]+){3}-[0-9]+)_amd64\.deb", filename)
+        if not match or not re.fullmatch("[0-9a-f]{64}", digest) or filename in expected:
+            raise ValueError("Invalid Chromium release manifest.")
+        expected[filename] = (digest, match[1], match[2])
+        versions.add(match[2])
+    if len(versions) != 1 or not any(name == "kernova-chromium" for _, name, _ in expected.values()):
+        raise ValueError("Supply one complete Chromium release.")
+    if len(debs) != len(expected) or {deb.name for deb in debs} != expected.keys():
+        raise ValueError("Chromium package files differ from the approved manifest.")
+    for deb in debs:
+        digest, name, version = expected[deb.name]
+        with deb.open("rb") as content:
+            if hashlib.file_digest(content, "sha256").hexdigest() != digest:
+                raise ValueError(f"Chromium package hash mismatch: {deb.name}")
+        if package_fields(deb) != [name, version, "amd64"]:
+            raise ValueError(f"Chromium package metadata mismatch: {deb.name}")
+    return versions.pop()
+
+
+def stage_browser_catalog(conf, suite, version, chromium_version=None):
+    header, component = (BROWSER / "discover.yml").read_text().split("\n---\n", 1)
+    catalog = header.replace("@SUITE@", suite) + "\n"
+    icons = []
+    if version:
+        catalog += "---\n" + component.replace("@VERSION@", version)
+        icons.append("kernova-browser.png")
+    if chromium_version:
+        catalog += (BROWSER / "discover-chromium.yml").read_text().replace("@VERSION@", chromium_version)
+        icons.append("kernova-chromium.png")
     icon = (BROWSER / "discover-icon.png").read_bytes()
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w") as archive:
-        entry = tarfile.TarInfo("kernova-browser.png")
-        entry.size = len(icon)
-        archive.addfile(entry, io.BytesIO(icon))
+        for name in icons:
+            entry = tarfile.TarInfo(name)
+            entry.size = len(icon)
+            archive.addfile(entry, io.BytesIO(icon))
 
     names = []
-    for name, data in (("Components-amd64.yml", catalog), ("icons-64x64.tar", stream.getvalue())):
+    for name, data in (("Components-amd64.yml", catalog.encode("utf-8")), ("icons-64x64.tar", stream.getvalue())):
         (conf / name).write_bytes(data)
         (conf / (name + ".gz")).write_bytes(gzip.compress(data, mtime=0))
         names.extend((name, name + ".gz"))
@@ -64,7 +97,7 @@ def stage_browser_catalog(conf, suite, version):
     return names
 
 
-def build(packages, destination, fingerprint, suite=SUITE, browser=None):
+def build(packages, destination, fingerprint, suite=SUITE, browser=None, chromium=()):
     if not re.fullmatch(r"(?:[A-F0-9]{40}|[A-F0-9]{64})", fingerprint):
         raise ValueError("Use the full primary fingerprint of the release signing key.")
     if destination.exists():
@@ -85,6 +118,8 @@ def build(packages, destination, fingerprint, suite=SUITE, browser=None):
     browser_version = approved_browser(browser) if browser is not None else None
     if browser is not None:
         files.append(browser)
+    chromium_version = approved_chromium(chromium) if chromium else None
+    files.extend(chromium)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as temporary:
@@ -94,8 +129,8 @@ def build(packages, destination, fingerprint, suite=SUITE, browser=None):
         conf.mkdir()
         extra_indices = ""
         catalog_names = []
-        if browser_version:
-            catalog_names = stage_browser_catalog(conf, suite, browser_version)
+        if browser_version or chromium_version:
+            catalog_names = stage_browser_catalog(conf, suite, browser_version, chromium_version)
             extra_indices = "DebIndices: Packages Release . .gz export-browser-catalog\n"
         (conf / "distributions").write_text(
             f"Origin: KERNOVA\nLabel: KERNOVA\nSuite: {suite}\nCodename: {suite}\n"
@@ -136,13 +171,16 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("fingerprint")
     parser.add_argument("--browser-package", type=Path, help="include the approved optional browser and Discover catalog")
+    parser.add_argument("--chromium-packages", nargs="+", type=Path, default=[],
+                        help="include the approved direct Chromium packages and Discover entry")
     parser.add_argument("--suite", choices=(SUITE, "kernova-trixie-testing"), default=SUITE)
     args = parser.parse_args()
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         parser.exit(1, "Run as an ordinary release operator.\n")
     try:
         browser = args.browser_package.resolve() if args.browser_package else None
-        build(args.packages.resolve(), args.destination.resolve(), args.fingerprint.upper(), args.suite, browser)
+        build(args.packages.resolve(), args.destination.resolve(), args.fingerprint.upper(),
+              args.suite, browser, [deb.resolve() for deb in args.chromium_packages])
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"{error}\n")
 

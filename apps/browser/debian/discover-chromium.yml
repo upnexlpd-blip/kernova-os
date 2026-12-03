@@ -1,0 +1,42 @@
+---
+Type: desktop-application
+ID: com.kernova_os.KernovaChromium
+Package: kernova-chromium
+ProjectLicense: BSD-3-Clause AND MIT
+Developer:
+  id: kernova-os.com
+  name:
+    C: KERNOVA OS
+Name:
+  C: KERNOVA Browser (Chromium)
+Summary:
+  C: Browse the web with an optional local Ollama assistant
+Description:
+  C: >-
+    <p>The official KERNOVA OS browser built directly on Chromium for Linux.
+    Open websites in tabs, save bookmarks and choose a photographic New Tab background.</p>
+    <p>Use the sidebar to ask an installed Ollama model a question.
+    Choose Use current page to attach text from the active tab.</p>
+Categories:
+  - Network
+  - WebBrowser
+Keywords:
+  C:
+    - browser
+    - Chromium
+    - Ollama
+Url:
+  homepage: https://kernova-os.com/
+  bugtracker: https://github.com/upnexlpd-blip/kernova-os/issues
+Icon:
+  cached:
+    - name: kernova-chromium.png
+      width: 64
+      height: 64
+Launchable:
+  desktop-id:
+    - kernova-chromium.desktop
+Releases:
+  - version: '@VERSION@'
+    date: '2026-12-01'
+    type: development

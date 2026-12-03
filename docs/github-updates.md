@@ -4,6 +4,8 @@ KERNOVA 0.1.3 includes the public signing key and package source. In an installe
 
 ## Install KERNOVA Browser
 
+For the edition built directly on Chromium, search Discover for **KERNOVA Browser (Chromium)** by **KERNOVA OS**. Select **Install**, or run `sudo apt update` followed by `sudo apt install kernova-chromium`. It uses a separate Linux profile and can be installed alongside the Electron preview. The [Chromium release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.88) includes the amd64 Debian packages and checksums.
+
 On an installed KERNOVA amd64 desktop, open **Discover**, refresh the catalog, search for **KERNOVA Browser**, and choose **Install**. The optional browser is available in the same signed APT archive as the desktop updates. Once installed, newer approved package versions appear in **Updates**.
 
 ```sh

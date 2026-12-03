@@ -1,10 +1,12 @@
 """Exercise release signing and APT enrollment without writing to the host APT configuration."""
+import gzip
 from pathlib import Path
 import os
 import runpy
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 
@@ -15,6 +17,26 @@ RELEASE = ROOT / "scripts/build-update-repo"
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_direct_chromium_and_preview_have_separate_discover_entries(self):
+        stage_catalog = runpy.run_path(str(RELEASE))["stage_browser_catalog"]
+        with tempfile.TemporaryDirectory() as temporary:
+            conf = Path(temporary)
+            stage_catalog(conf, "kernova-trixie", "0.1.5", "158.0.8127.88-1")
+            catalog = gzip.decompress((conf / "Components-amd64.yml.gz").read_bytes()).decode()
+            header, preview, direct = catalog.split("\n---\n")
+            self.assertIn("File: DEP-11", header)
+            for entry, component, package, version in (
+                (preview, "KernovaBrowser", "kernova-browser", "0.1.5"),
+                (direct, "KernovaChromium", "kernova-chromium", "158.0.8127.88-1"),
+            ):
+                self.assertIn(f"ID: com.kernova_os.{component}\n", entry)
+                self.assertIn(f"Package: {package}\n", entry)
+                self.assertIn(f"- {package}.desktop\n", entry)
+                self.assertIn("C: KERNOVA OS\n", entry)
+                self.assertIn(f"version: '{version}'", entry)
+            with tarfile.open(conf / "icons-64x64.tar.gz") as icons:
+                self.assertEqual(set(icons.getnames()), {"kernova-browser.png", "kernova-chromium.png"})
+
     def test_client_rejects_unusable_source_inputs_before_reading_a_key(self):
         source = runpy.run_path(str(CLIENT))["source_text"]
         for url in ("http://localhost", "https://user@localhost", "https://localhost/\nTrusted: yes"):
