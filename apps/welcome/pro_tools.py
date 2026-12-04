@@ -37,7 +37,7 @@ def button_grid(layout, choices):
         grid.addWidget(item, index // 2, index % 2)
 
 
-def folder_field(field, choose):
+def folder_field(field, choose, on_selected=None):
     row = QHBoxLayout()
     row.addWidget(field, 1)
 
@@ -45,6 +45,8 @@ def folder_field(field, choose):
         selected = QFileDialog.getExistingDirectory(field, choose, field.text() or str(Path.home()))
         if selected:
             field.setText(selected)
+            if on_selected is not None:
+                on_selected()
     button(row, choose, browse)
     return row
 
@@ -208,12 +210,16 @@ class ProToolsWidget(QWidget):
         settings = actions.backup_settings()
         self.source = QLineEdit(settings.get("source") or str(Path.home()))
         self.destination = QLineEdit(settings.get("destination") or "")
-        for field, title in [(self.source, t("Source folder", "Изворна папка")),
-                             (self.destination, t("Backup destination", "Локација на копиите"))]:
+        self.destination_confirmed = False
+        self.destination.textEdited.connect(lambda: self.confirm_backup_destination(False))
+        for field, title, on_selected in [
+            (self.source, t("Source folder", "Изворна папка"), None),
+            (self.destination, t("Backup destination", "Локација на копиите"), self.confirm_backup_destination),
+        ]:
             caption = note(title)
             caption.setBuddy(field)
             layout.addWidget(caption)
-            layout.addLayout(folder_field(field, t("Browse", "Прегледај")))
+            layout.addLayout(folder_field(field, t("Browse", "Прегледај"), on_selected))
         button(layout, t("Back up now", "Создај копија"), lambda: self.attempt(self.back_up))
         button(layout, t("Schedule daily", "Закажи дневно"), lambda: self.attempt(lambda: self.set_schedule(True)))
         button(layout, t("Stop schedule", "Запри распоред"), lambda: self.attempt(lambda: self.set_schedule(False)))
@@ -248,9 +254,17 @@ class ProToolsWidget(QWidget):
 
     def set_schedule(self, enabled):
         if enabled:
-            actions.save_backup_paths(self.source.text(), self.destination.text())
+            self.save_backup_destination()
         actions.schedule(enabled)
         self.update_schedule()
+
+    def confirm_backup_destination(self, confirmed=True):
+        self.destination_confirmed = confirmed
+
+    def save_backup_destination(self):
+        confirmed = self.destination_confirmed
+        self.destination_confirmed = False
+        actions.save_backup_paths(self.source.text(), self.destination.text(), confirm_destination=confirmed)
 
     def refresh_dates(self):
         keys = actions.snapshots(self.destination.text())
@@ -261,7 +275,7 @@ class ProToolsWidget(QWidget):
     def back_up(self):
         if self.job:
             raise ValueError(self.t("A backup operation is running.", "Во тек е операција за копирање."))
-        actions.save_backup_paths(self.source.text(), self.destination.text())
+        self.save_backup_destination()
         self.start_job(["backup"])
 
     def restore(self):

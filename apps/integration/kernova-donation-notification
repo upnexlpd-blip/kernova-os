@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Show the optional KERNOVA donation prompt once per installed user."""
 
+from contextlib import ExitStack
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import time
@@ -10,11 +12,21 @@ import time
 DONATION_URL = "https://kernova-os.com/donate#support-tiers"
 SERVICE = "org.freedesktop.Notifications"
 OBJECT_PATH = "/org/freedesktop/Notifications"
+PROPERTIES = "org.freedesktop.DBus.Properties"
+POPUP_TIMEOUT_MS = 30_000
+MAX_LIFETIME_SECONDS = 120
 
 
 def notification_text():
-    language = next((os.environ[key] for key in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(key)), "")
-    if language[:2] == "mk":
+    preferences = os.environ.get("LANGUAGE", "").split(":")
+    preferences.append(next(
+        (os.environ[key] for key in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(key)), "",
+    ))
+    for preference in preferences:
+        language = re.split(r"[-_.@]", preference.strip().lower(), maxsplit=1)[0]
+        if language in ("mk", "en", "c", "posix"):
+            break
+    if language == "mk":
         return (
             "Поддржи го KERNOVA OS",
             "Доброволните донации помагаат во развојот, хостирањето и тестирањето на KERNOVA OS.",
@@ -42,7 +54,10 @@ def show_notification(shown):
         else:
             return False
 
-        server = dbus.Interface(bus.get_object(SERVICE, OBJECT_PATH), SERVICE)
+        owner = bus.get_name_owner(SERVICE)
+        proxy = bus.get_object(owner, OBJECT_PATH)
+        server = dbus.Interface(proxy, SERVICE)
+        properties = dbus.Interface(proxy, PROPERTIES)
         if "actions" not in server.GetCapabilities(timeout=5):
             return False
 
@@ -57,25 +72,54 @@ def show_notification(shown):
                 loop.quit()
 
         def on_closed(identifier, _reason):
+            nonlocal notification
             if identifier == notification:
+                notification = None
                 loop.quit()
 
-        source = {"bus_name": SERVICE, "dbus_interface": SERVICE, "path": OBJECT_PATH}
-        bus.add_signal_receiver(on_action, signal_name="ActionInvoked", **source)
-        bus.add_signal_receiver(on_closed, signal_name="NotificationClosed", **source)
-        title, description, action_label = notification_text()
-        notification = server.Notify(
-            "KERNOVA OS", 0, "kernova-logo", title, description,
-            ["donate", action_label], {"transient": True}, 30000, timeout=5,
-        )
-        if not notification:
-            return False
+        def close_notification():
+            if notification is not None:
+                try:
+                    server.CloseNotification(notification, timeout=5)
+                except dbus.DBusException:
+                    # Plasma may have closed the notification or restarted.
+                    pass
+
+        def end_wait(*_args):
+            loop.quit()
+            return GLib.SOURCE_REMOVE
+
+        source = {"bus_name": owner, "dbus_interface": SERVICE, "path": OBJECT_PATH}
+        with ExitStack() as cleanup:
+            cleanup.callback(bus.add_signal_receiver(on_action, signal_name="ActionInvoked", **source).remove)
+            cleanup.callback(bus.add_signal_receiver(on_closed, signal_name="NotificationClosed", **source).remove)
+
+            # A muted session or a server without this property leaves the reminder pending.
+            if properties.Get(SERVICE, "Inhibited", timeout=5):
+                return False
+
+            title, description, action_label = notification_text()
+            notification = server.Notify(
+                "KERNOVA OS", 0, "kernova-logo", title, description,
+                ["donate", action_label], {"transient": True}, POPUP_TIMEOUT_MS, timeout=5,
+            )
+            if not notification:
+                return False
+            cleanup.callback(close_notification)
+
+            # Plasma reports inhibition but has no acknowledgement that a popup was rendered.
+            if properties.Get(SERVICE, "Inhibited", timeout=5):
+                return False
+
+            shown.touch()
+            watchdog = GLib.timeout_source_new_seconds(MAX_LIFETIME_SECONDS)
+            watchdog.set_callback(end_wait)
+            watchdog.attach(None)
+            cleanup.callback(watchdog.destroy)
+            loop.run()
     except dbus.DBusException:
         return False
 
-    shown.touch()
-    GLib.timeout_add_seconds(90, loop.quit)
-    loop.run()
     return donate
 
 

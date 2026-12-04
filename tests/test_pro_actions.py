@@ -1,4 +1,5 @@
 """Exercise saved launchers, actual file snapshots and the opt-in timer."""
+import json
 import os
 from pathlib import Path
 import shlex
@@ -99,6 +100,75 @@ class ProToolsTests(unittest.TestCase):
             self.assertEqual(systemctl.call_args.args[0], ["systemctl", "--user", "enable", "--now", tools.TIMER])
             tools.schedule(False)
             self.assertEqual(systemctl.call_args.args[0], ["systemctl", "--user", "disable", "--now", tools.TIMER])
+
+    def test_absent_drive_never_saves_into_its_fallback_directory(self):
+        drive = self.root / "drive"
+        drive.mkdir()
+        original = self.root / "detached"
+        (self.home / "file").write_text("first")
+        tools.save_backup_paths(self.home, drive)
+        key = tools.backup()
+        drive.rename(original)
+        fallback = drive / "Kernova Backups"
+        fallback.mkdir(parents=True)
+
+        with self.assertRaisesRegex(ValueError, "unavailable or has changed"):
+            tools.backup()
+        with self.assertRaisesRegex(ValueError, "unavailable or has changed"):
+            tools.save_backup_paths(self.home, drive)
+        with patch("pro_actions.subprocess.run") as systemctl:
+            with self.assertRaisesRegex(ValueError, "unavailable or has changed"):
+                tools.schedule(True)
+            systemctl.assert_not_called()
+        self.assertFalse(list(fallback.iterdir()))
+
+        fallback.rmdir()
+        drive.rmdir()
+        original.rename(drive)
+        second = tools.backup()
+        self.assertEqual(set(tools.snapshots(drive)), {key, second})
+
+    def test_legacy_archive_stays_readable_and_can_be_confirmed_in_place(self):
+        drive = self.root / "local backup"
+        drive.mkdir()
+        (self.home / "file").write_text("before upgrade")
+        tools.save_backup_paths(self.home, drive)
+        key = tools.backup()
+        (drive / "Kernova Backups" / tools.DESTINATION_MARKER).unlink()
+        previous = {"source": str(self.home), "destination": str(drive)}
+        tools.write_text(tools.config_dir() / "backup.json", json.dumps(previous))
+
+        with self.assertRaisesRegex(ValueError, "Browse to select"):
+            tools.backup()
+        with self.assertRaisesRegex(ValueError, "Browse to select"):
+            tools.save_backup_paths(self.home, drive)
+        self.assertEqual(tools.backup_settings(), previous)
+        restored = tools.restore(drive, key, self.home)
+        self.assertEqual((restored / "file").read_text(), "before upgrade")
+
+        tools.save_backup_paths(self.home, drive, confirm_destination=True)
+        second = tools.backup()
+        self.assertEqual(set(tools.snapshots(drive)), {key, second})
+
+    @unittest.skipUnless(sys.platform == "linux", "requires Linux directory descriptors")
+    def test_started_backup_stays_on_the_opened_directory_if_path_is_replaced(self):
+        drive = self.root / "drive"
+        drive.mkdir()
+        detached = self.root / "detached"
+        (self.home / "file").write_text("source")
+        tools.save_backup_paths(self.home, drive)
+        read_identity = tools.destination_id
+
+        def replace_path(archive):
+            identity = read_identity(archive)
+            drive.rename(detached)
+            (drive / "Kernova Backups").mkdir(parents=True)
+            return identity
+
+        with patch.object(tools, "destination_id", side_effect=replace_path):
+            key = tools.backup()
+        self.assertEqual(tools.snapshots(detached), [key])
+        self.assertFalse(list((drive / "Kernova Backups").iterdir()))
 
     def test_cli_denies_unactivated_backup(self):
         with patch("pro_license.is_active", return_value=False), patch.object(sys, "argv", ["pro_actions.py", "backup"]):

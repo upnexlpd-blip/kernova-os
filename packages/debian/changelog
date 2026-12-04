@@ -1,3 +1,11 @@
+kernova-components (0.1.37) trixie; urgency=medium
+
+  * Check the selected Pro Backup destination before writing an archive.
+  * Track Cinnamon panel changes and the Window List applet during theme restore.
+  * Use the Plasma interface language for the KERNOVA support notification.
+
+ -- KERNOVA OS contributors <maintainers@kernova.invalid>  Fri, 04 Dec 2026 18:50:31 +0100
+
 kernova-components (0.1.36) trixie; urgency=medium
 
   * Replace KDE's donation reminder with a one-time KERNOVA OS notification.

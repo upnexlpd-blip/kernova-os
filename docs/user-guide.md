@@ -6,7 +6,7 @@ KERNOVA OS uses KDE Plasma on Debian 13. Open the application launcher with the 
 
 Open **KERNOVA Welcome → Kernova 2.0 Pro** to buy Pro for one computer (€29 once). After payment, open the activation link on your receipt or paste its code into Welcome. Select **Activate Pro** while running your installed system and connected to the internet. Save your receipt so you can enter the code again on this installation.
 
-After activation, the Pro tab lets you launch games with their saved performance profiles, open the tools in a project workspace together, and schedule or restore dated file backups. These tools work offline. The separate **Donate via Norpo** button supports the project with a voluntary donation.
+After activation, the Pro tab lets you launch games with their saved performance profiles, open the tools in a project workspace together, and schedule or restore dated file backups. These tools work offline. After updating to KERNOVA OS 0.1.37, use **Browse** in Pro Backup to confirm your existing archive once before scheduled backups resume. Connect the original drive before confirming if the archive is on removable storage. The separate **Donate via Norpo** button supports the project with a voluntary donation.
 
 After signing in to an installed Plasma desktop, each account receives a one-time **Support KERNOVA OS** notification. **Donate** opens the official project website. [KERNOVA OS donation page](https://kernova-os.com/donate#support-tiers)
 

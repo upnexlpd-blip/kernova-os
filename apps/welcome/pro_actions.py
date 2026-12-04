@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import uuid
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 
 
@@ -171,14 +172,97 @@ def backup_paths(source, destination):
     return source, store
 
 
-def save_backup_paths(source, destination):
-    source, store = backup_paths(source, destination)
-    write_text(config_dir() / "backup.json", json.dumps({"source": str(source), "destination": str(store.parent)}) + "\n")
-
-
 def backup_settings():
     file = config_dir() / "backup.json"
     return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+
+
+DESTINATION_MARKER = ".destination-id"
+DESTINATION_CHANGED = "The backup destination is unavailable or has changed. Reconnect the original drive or browse to choose a destination."
+CONFIRM_DESTINATION = "Browse to select your existing backup destination before running backups again."
+
+
+@contextmanager
+def opened_directory(path):
+    if sys.platform == "linux":
+        # Anchor every write to the directory that was opened, even if its mount is detached.
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            yield Path("/proc/self/fd") / str(descriptor)
+        finally:
+            os.close(descriptor)
+    else:
+        if path.is_symlink() or not path.is_dir():
+            raise NotADirectoryError(path)
+        yield path
+
+
+@contextmanager
+def backup_archive(store, *, create=False):
+    with ExitStack() as opened:
+        try:
+            destination = opened.enter_context(opened_directory(store.parent))
+            archive = destination / store.name
+            if create:
+                archive.mkdir(mode=0o700, exist_ok=True)
+            archive = opened.enter_context(opened_directory(archive))
+        except (FileNotFoundError, NotADirectoryError) as error:
+            raise ValueError(DESTINATION_CHANGED) from error
+        yield archive
+
+
+def destination_id(archive, *, register=False):
+    marker = archive / DESTINATION_MARKER
+    if marker.is_symlink():
+        raise ValueError(DESTINATION_CHANGED)
+    if register:
+        try:
+            with marker.open("x", encoding="ascii") as stream:
+                stream.write(uuid.uuid4().hex + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+        except FileExistsError:
+            pass
+    if not marker.is_file():
+        raise ValueError(DESTINATION_CHANGED)
+    try:
+        value = marker.read_text(encoding="ascii").strip()
+    except (FileNotFoundError, UnicodeError) as error:
+        raise ValueError(DESTINATION_CHANGED) from error
+    if not re.fullmatch(r"[0-9a-f]{32}", value):
+        raise ValueError(DESTINATION_CHANGED)
+    return value
+
+
+def save_backup_paths(source, destination, *, confirm_destination=False):
+    source, store = backup_paths(source, destination)
+    previous = backup_settings()
+    saved_destination = str(store.parent)
+    selected_path = os.path.abspath(Path(destination).expanduser())
+    same_destination = previous.get("destination") in (saved_destination, selected_path)
+    register = confirm_destination or not same_destination
+    expected = previous.get("destination_id")
+    if not register and not expected:
+        raise ValueError(CONFIRM_DESTINATION)
+    with backup_archive(store, create=register) as archive:
+        identity = destination_id(archive, register=register)
+        if not register and identity != expected:
+            raise ValueError(DESTINATION_CHANGED)
+    settings = {"source": str(source), "destination": saved_destination, "destination_id": identity}
+    write_text(config_dir() / "backup.json", json.dumps(settings) + "\n")
+
+
+@contextmanager
+def configured_backup():
+    settings = backup_settings()
+    source, store = backup_paths(settings.get("source"), settings.get("destination"))
+    expected = settings.get("destination_id")
+    if not expected:
+        raise ValueError(CONFIRM_DESTINATION)
+    with backup_archive(store) as archive:
+        if destination_id(archive) != expected:
+            raise ValueError(DESTINATION_CHANGED)
+        yield source, archive
 
 
 def copy_files(source, target):
@@ -200,10 +284,7 @@ SNAPSHOT = re.compile(r"\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ-[0-9a-f]{8}")
 
 
 def backup():
-    settings = backup_settings()
-    source, store = backup_paths(settings.get("source"), settings.get("destination"))
-    store.mkdir(mode=0o700, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".working-", dir=store) as staging:
+    with configured_backup() as (source, store), tempfile.TemporaryDirectory(prefix=".working-", dir=store) as staging:
         key = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H-%M-%SZ-") + uuid.uuid4().hex[:8]
         snapshot = Path(staging) / key
         snapshot.mkdir(mode=0o700)
@@ -240,8 +321,8 @@ def restore(destination, key, parent):
 
 def schedule(enable):
     if enable:
-        settings = backup_settings()
-        backup_paths(settings.get("source"), settings.get("destination"))
+        with configured_backup():
+            pass
     subprocess.run(["systemctl", "--user", "enable" if enable else "disable", "--now", TIMER],
                    check=True, capture_output=True, text=True, timeout=15)
 

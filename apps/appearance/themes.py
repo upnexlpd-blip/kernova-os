@@ -13,7 +13,7 @@ import gi
 from gi.repository import Gio, GLib
 
 ROOT = Path("/usr/share/kernova/appearance")
-THEMES = json.loads((ROOT / "themes.json").read_text())
+THEMES = json.loads((ROOT / "themes.json").read_text(encoding="utf-8"))
 THEME_HOME = Path("/usr/share/themes")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "kernova-themes"
 BACKUP = STATE / "previous.json"
@@ -110,6 +110,83 @@ def bottom_panel(group, height):
 
 GROUPED = "grouped-window-list@cinnamon.org"
 CLASSIC = "window-list@cinnamon.org"
+PANEL_KEYS = ("panels-enabled", "panels-height")
+
+
+def panel_entry(entries, panel_id):
+    return next((entry for entry in entries if entry.startswith(panel_id + ":")), None)
+
+
+def applet_identity(entry):
+    parts = entry.split(":")
+    return (parts[3].lstrip("!"), parts[4]) if len(parts) >= 5 else None
+
+
+def normalize_snapshot(panel, snapshot):
+    if "settings" not in snapshot:
+        snapshot = {"settings": snapshot}
+    owned = snapshot.setdefault("added_applets", [])
+    old_applet = snapshot.pop("added_applet", None)
+    old_identity = applet_identity(old_applet) if old_applet else None
+    if old_identity and old_identity[0] == CLASSIC and old_identity[1] not in owned:
+        owned.append(old_identity[1])
+    changes = snapshot.setdefault("panel_changes", {})
+    old_panel = snapshot.pop("panel_id", None)
+    if old_panel:
+        # Older snapshots recorded only the first panel and no applied values.
+        expected = {"panels-enabled": {f"{old_panel}:0:bottom"},
+                    "panels-height": {f"{old_panel}:{theme['height']}" for theme in THEMES.values()}}
+        for key, baseline in snapshot.get("panel_baseline", {}).items():
+            before = panel_entry(baseline, old_panel)
+            live = panel_entry(panel.get_strv(key), old_panel)
+            if live in expected[key] and live != before:
+                changes.setdefault(old_panel, {})[key] = {"before": before, "applied": live}
+    return snapshot
+
+
+def record_panel_changes(panel, snapshot, panel_id, updates):
+    snapshot.setdefault("panel_baseline", {key: list(panel.get_strv(key)) for key in PANEL_KEYS})
+    changes = snapshot["panel_changes"].setdefault(panel_id, {})
+    for key, entries in zip(PANEL_KEYS, updates):
+        live = panel_entry(panel.get_strv(key), panel_id)
+        applied = panel_entry(entries, panel_id)
+        if live == applied:
+            continue
+        previous = changes.get(key)
+        before = previous["before"] if previous and previous["applied"] == live else live
+        changes[key] = {"before": before, "applied": applied}
+
+
+def restored_panel_values(panel, snapshot, applets):
+    values = dict(snapshot["settings"])
+    enabled = panel.get_strv("panels-enabled")
+    retained = set()
+    for panel_id, changes in snapshot["panel_changes"].items():
+        created = changes.get("panels-enabled")
+        if created and created["before"] is None:
+            live = panel_entry(enabled, panel_id)
+            if live and (live != created["applied"] or any(entry.startswith(f"panel{panel_id}:") for entry in applets)):
+                retained.add(panel_id)
+    for key, baseline in snapshot.get("panel_baseline", {}).items():
+        existing = list(panel.get_strv(key))
+        restored = existing.copy()
+        for panel_id, changes in snapshot["panel_changes"].items():
+            change = changes.get(key)
+            live = panel_entry(existing, panel_id)
+            if not change or panel_id in retained or live is None or live != change["applied"]:
+                continue
+            before = change["before"]
+            if before is None:
+                restored.remove(live)
+            elif key != "panels-height" or panel_entry(enabled, panel_id):
+                restored[restored.index(live)] = before
+        key_path = f"org.cinnamon/{key}"
+        if restored != baseline and restored != existing:
+            values[key_path] = restored
+        elif restored != baseline:
+            user = panel.get_user_value(key)
+            values[key_path] = user.unpack() if user is not None else None
+    return values
 
 
 def label_file(instance):
@@ -147,27 +224,16 @@ def save_snapshot(snapshot):
 
 def restore(groups, snapshot):
     panel = groups["org.cinnamon"]
+    snapshot = normalize_snapshot(panel, snapshot)
     for instance, value in snapshot.get("labels", {}).items():
-        task_labels(instance, value)
-    added = snapshot.get("added_applet")
-    if added:
-        existing = list(panel.get_strv("enabled-applets"))
-        if added in existing:
-            existing.remove(added)
-            if not panel.set_strv("enabled-applets", existing):
-                raise RuntimeError("Could not restore the panel applets.")
-    # Support the original archive chooser's flat snapshot as well.
-    values = dict(snapshot.get("settings", snapshot))
-    # Preserve edits made to other panels since the original snapshot.
-    for key, baseline in snapshot.get("panel_baseline", {}).items():
-        prefix = snapshot["panel_id"] + ":"
-        existing = list(panel.get_strv(key))
-        original = [item for item in baseline if item.startswith(prefix)]
-        others = [item for item in existing if not item.startswith(prefix)]
-        if others != [item for item in baseline if not item.startswith(prefix)]:
-            pos = next((i for i, item in enumerate(existing) if item.startswith(prefix)), len(others))
-            values["org.cinnamon/" + key] = others[:pos] + original + others[pos:]
-    write_settings(groups, values)
+        if task_labels(instance) == 2:
+            task_labels(instance, value)
+    owned = {(CLASSIC, instance) for instance in snapshot["added_applets"]}
+    existing = list(panel.get_strv("enabled-applets"))
+    applets = [entry for entry in existing if applet_identity(entry) not in owned]
+    if applets != existing and not panel.set_strv("enabled-applets", applets):
+        raise RuntimeError("Could not restore the panel applets.")
+    write_settings(groups, restored_panel_values(panel, snapshot, applets))
     BACKUP.unlink()
     return "Previous appearance restored."
 
@@ -186,41 +252,50 @@ def change(name=None):
 
         path = installed(name)
         panel_id, panels, heights = bottom_panel(panel, THEMES[name]["height"])
-        applets = list(panel.get_strv("enabled-applets"))
+        existing = list(panel.get_strv("enabled-applets"))
+        snapshot = normalize_snapshot(panel, json.loads(BACKUP.read_text()) if BACKUP.exists() else current(groups))
+        record_panel_changes(panel, snapshot, panel_id, (panels, heights))
+        owned = {(CLASSIC, instance) for instance in snapshot["added_applets"]}
+        seen = set()
+        applets = []
+        for entry in existing:
+            identity = applet_identity(entry)
+            if identity in owned:
+                if identity in seen:
+                    continue
+                seen.add(identity)
+            applets.append(entry)
         members = [entry.split(":") for entry in applets if entry.startswith(f"panel{panel_id}:")]
         tasks = [entry for entry in members if len(entry) >= 4 and entry[3].lstrip("!") in (CLASSIC, GROUPED)]
-        if BACKUP.exists():
-            snapshot = json.loads(BACKUP.read_text())
-            if "settings" not in snapshot:
-                snapshot = {"settings": snapshot}
-        else:
-            snapshot = {"settings": current(groups), "panel_id": panel_id, "panel_baseline": {
-                key: list(panel.get_strv(key)) for key in ("panels-enabled", "panels-height")}}
         labels = snapshot.setdefault("labels", {})
+        grouped = []
         for entry in tasks:
-            if len(entry) >= 5 and entry[3].lstrip("!") == GROUPED and entry[4] not in labels:
+            if len(entry) >= 5 and entry[3].lstrip("!") == GROUPED:
                 old = task_labels(entry[4])
                 if old is not None:
-                    labels[entry[4]] = old
-        if not tasks and not snapshot.get("added_applet"):
+                    if old != 2:
+                        labels[entry[4]] = old
+                    grouped.append(entry[4])
+        next_id = panel.get_int("next-applet-id")
+        if not tasks:
             ids = [int(parts[4]) for item in applets if len(parts := item.split(":")) >= 5
                    and parts[4].isdigit()]
-            ident = max(panel.get_int("next-applet-id"), max(ids, default=-1) + 1)
+            ids.extend(int(instance) for instance in snapshot["added_applets"] if instance.isdecimal())
+            ident = max(next_id, max(ids, default=-1) + 1)
             slots = [int(item[2]) for item in members if len(item) >= 4 and
                      item[1] == "left" and item[2].isdigit()]
-            snapshot["added_applet"] = f"panel{panel_id}:left:{max(slots, default=-1) + 1}:{CLASSIC}:{ident}"
-            snapshot["next_id"] = ident + 1
+            applets.append(f"panel{panel_id}:left:{max(slots, default=-1) + 1}:{CLASSIC}:{ident}")
+            snapshot["added_applets"].append(str(ident))
+            next_id = ident + 1
 
         save_snapshot(snapshot)
-        if not tasks and snapshot.get("added_applet"):
+        if applets != existing:
             panel.delay()
-            if not (panel.set_int("next-applet-id", max(panel.get_int("next-applet-id"), snapshot["next_id"]))
-                    and panel.set_strv("enabled-applets", applets + [snapshot["added_applet"]])):
+            if not (panel.set_int("next-applet-id", next_id) and panel.set_strv("enabled-applets", applets)):
                 panel.revert()
                 raise RuntimeError("Could not add the panel task list.")
-        for entry in tasks:
-            if len(entry) >= 5 and entry[3].lstrip("!") == GROUPED and entry[4] in labels:
-                task_labels(entry[4], 2)
+        for instance in grouped:
+            task_labels(instance, 2)
         values = (path.name, path.name, THEMES[name]["layout"], panels, heights, False,
                   (path / "backgrounds/wallpaper.jpg").as_uri(), "zoom")
         write_settings(groups, {f"{s}/{k}": value for (s, k), value in zip(KEYS, values)})
