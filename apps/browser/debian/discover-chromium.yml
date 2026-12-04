@@ -41,5 +41,5 @@ Launchable:
     - kernova-chromium.desktop
 Releases:
   - version: '@VERSION@'
-    date: '2026-12-03'
+    date: '2026-12-04'
     type: development

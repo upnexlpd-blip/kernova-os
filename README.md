@@ -12,7 +12,7 @@ Start with the [quick start guide](START_HERE.md). See the [project status](STAT
 
 ## KERNOVA Browser for Linux
 
-KERNOVA Browser (Chromium) is available for Debian 13 and KERNOVA OS on amd64. The Weather update adds a widget dock with time, date and live weather for a selected city. Search for **KERNOVA Browser (Chromium)** in Discover. [Current release and screenshots](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-6) · [Installation guide](apps/browser/README.md#direct-chromium-preview-for-linux)
+KERNOVA Browser (Chromium) is available for Debian 13 and KERNOVA OS on amd64. The Weather update adds a widget dock with time, date and live weather for a selected city. Search for **KERNOVA Browser (Chromium)** in Discover. [Current release and screenshots](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-7) · [Installation guide](apps/browser/README.md#direct-chromium-preview-for-linux)
 
 ## First build
 

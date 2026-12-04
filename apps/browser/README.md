@@ -6,7 +6,7 @@ A desktop developer preview with real Chromium-backed browser tabs and an option
 
 Open Discover and search for **KERNOVA Browser (Chromium)**. Existing installations can use **Discover → Updates**. KERNOVA OS publishes this Debian 13 amd64 preview as a separate package with its own browser profile.
 
-The Weather update adds clock, date and live city forecasts in a browser dock that can sit below the address bar or beside the page. The weather card changes its photograph with the selected city's conditions and daylight. GitHub provides the three matching packages, their checksums and screenshots. [Weather update 158.0.8127.107-6](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-6)
+The Weather update adds clock, date and live city forecasts in a browser dock that can sit below the address bar or beside the page. The weather card changes its photograph with the selected city's conditions and daylight. GitHub provides the three matching packages, their checksums and screenshots. [Current Linux release 158.0.8127.107-7](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-7)
 
 See the direct Chromium README for the widget controls and native browser verification. [Direct Chromium documentation](https://github.com/upnexlpd-blip/kernova-os/tree/browser/chromium-linux/apps/browser/chromium)
 
