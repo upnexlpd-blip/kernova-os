@@ -1,5 +1,6 @@
 defaults/kernova-modesrc etc/skel/.config
 defaults/kdeglobals etc/skel/.config
 defaults/mimeapps.list etc/skel/.config
-defaults/plasmanotifyrc etc/xdg/kernova
+defaults/plasmanotifyrc defaults/kded5rc etc/xdg/kernova
+apps/integration/kernova-donation-notification.desktop etc/xdg/autostart
 defaults/kernova-desktop-defaults.sh etc/xdg/plasma-workspace/env

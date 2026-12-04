@@ -19,7 +19,7 @@ Description: KERNOVA identity, desktop artwork and SDDM login themes
 Package: kernova-default-settings
 Architecture: all
 Section: kde
-Depends: ${misc:Depends}, python3, kernova-branding (= ${binary:Version})
+Depends: ${misc:Depends}, python3, python3-dbus, python3-gi, gir1.2-glib-2.0, xdg-utils, kernova-branding (= ${binary:Version})
 Description: initial desktop settings for new KERNOVA accounts
  Seeds the global theme and file associations when an account is created.
  Includes a read-only diagnostic command for checking a running session.

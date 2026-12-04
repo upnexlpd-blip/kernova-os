@@ -36,6 +36,35 @@ class DesktopStartupTests(unittest.TestCase):
                 login()
                 self.assertEqual((directory / "calls").read_text().splitlines(), ["--initialize", "--initialize"])
 
+    @unittest.skipUnless(sys.platform == "linux", "Uses the desktop user's file lock")
+    def test_donation_reminder_only_opens_the_official_page_on_action(self):
+        notify_once = runpy.run_path(str(INTEGRATION / "kernova-donation-notification"))["notify_once"]
+        for clicked in (False, True):
+            with self.subTest(clicked=clicked), tempfile.TemporaryDirectory() as tmp:
+                state = Path(tmp) / "kernova"
+
+                def deliver(marker):
+                    marker.touch()
+                    return clicked
+
+                show = MagicMock(return_value=False)
+                launcher = MagicMock()
+                with patch.dict(notify_once.__globals__, show_notification=show, subprocess=launcher):
+                    notify_once(state)
+                    self.assertFalse((state / "donation-notification-shown").exists())
+                    launcher.Popen.assert_not_called()
+                    show.side_effect = deliver
+                    notify_once(state)
+                    notify_once(state)
+                self.assertTrue((state / "donation-notification-shown").is_file())
+                self.assertEqual(show.call_count, 2)
+                if clicked:
+                    launcher.Popen.assert_called_once_with(
+                        ["xdg-open", "https://kernova-os.com/donate#support-tiers"], start_new_session=True,
+                    )
+                else:
+                    launcher.Popen.assert_not_called()
+
     def test_weather_panel_loads_database_only_for_saved_cities(self):
         bindings = MagicMock()
         locations = bindings.Gio.Settings.new.return_value.get_value.return_value

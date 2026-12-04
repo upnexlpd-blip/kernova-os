@@ -8,6 +8,8 @@ Open **KERNOVA Welcome → Kernova 2.0 Pro** to buy Pro for one computer (€29 
 
 After activation, the Pro tab lets you launch games with their saved performance profiles, open the tools in a project workspace together, and schedule or restore dated file backups. These tools work offline. The separate **Donate via Norpo** button supports the project with a voluntary donation.
 
+After signing in to an installed Plasma desktop, each account receives a one-time **Support KERNOVA OS** notification. **Donate** opens the official project website. [KERNOVA OS donation page](https://kernova-os.com/donate#support-tiers)
+
 ### KERNOVA AI
 
 Open **KERNOVA AI** from the application launcher. If it asks for Ollama, follow the Linux installation link in the window and select **Check again**. For an RTX 3060 with 12 GB, choose **Choose a model → qwen2.5-coder:7b → Download** (4.68 GB). Close the catalog, select the installed model, type a question and choose **Send**. After installation, all three modes work over the local connection to Ollama, including when the computer is offline. **Stop** interrupts generation. Select a chat in the left sidebar to continue it.

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=KERNOVA Support
+Name[mk]=Поддршка за KERNOVA
+Comment=Show a one-time donation invitation for KERNOVA OS
+Comment[mk]=Прикажи еднократен потсетник за донација за KERNOVA OS
+Exec=/usr/libexec/kernova-donation-notification
+TryExec=/usr/libexec/kernova-donation-notification
+Icon=kernova-logo
+Terminal=false
+OnlyShowIn=KDE;

@@ -45,6 +45,7 @@ def main():
     for pattern in ("product.json", "LICENSE", "docs/window-tools.md", "docs/kernova-ai.md", "docs/user-guide.md", "scripts/check-session",
                     "apps/integration/kernova-welcome", "apps/integration/kernova-get-apps",
                     "apps/integration/kernova-app-catalog.sh", "apps/integration/kernova-update-source",
+                    "apps/integration/kernova-donation-notification",
                     "apps/integration/kernova-windows", "apps/integration/kernova-ai",
                     "apps/appearance/*.py", "apps/modes/*.py", "apps/modes/*.js", "apps/modes/*.service", "apps/integration/kernova-modes", "apps/ai/*.py", "apps/ai/catalog.json", "apps/ai/locales/*.json",
                     "apps/integration/kernova-weather", "apps/integration/kernova-weather-panel", "apps/integration/kernova-crypto", "apps/adaptive/*.py", "apps/crypto/*.py", "apps/crypto/icons/*",

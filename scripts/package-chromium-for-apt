@@ -6,6 +6,8 @@ destination=$(realpath -m -- "${2:?Supply an empty output directory}")
 strip_tool=${3:-strip}
 limit=$((100 * 1024 * 1024))
 
+# dpkg-deb expands these field names itself.
+# shellcheck disable=SC2016
 read -r package version arch < <(dpkg-deb -W --showformat='${Package} ${Version} ${Architecture}\n' "$input")
 [[ "$package" == kernova-chromium && "$version" =~ ^[0-9]+(\.[0-9]+){3}-[0-9]+$ && "$arch" == amd64 ]]
 main="${package}_${version}_${arch}.deb"

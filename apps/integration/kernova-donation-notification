@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Show the optional KERNOVA donation prompt once per installed user."""
+
+import os
+from pathlib import Path
+import shlex
+import subprocess
+import time
+
+DONATION_URL = "https://kernova-os.com/donate#support-tiers"
+SERVICE = "org.freedesktop.Notifications"
+OBJECT_PATH = "/org/freedesktop/Notifications"
+
+
+def notification_text():
+    language = next((os.environ[key] for key in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(key)), "")
+    if language[:2] == "mk":
+        return (
+            "Поддржи го KERNOVA OS",
+            "Доброволните донации помагаат во развојот, хостирањето и тестирањето на KERNOVA OS.",
+            "Донирај",
+        )
+    return (
+        "Support KERNOVA OS",
+        "Voluntary donations help fund KERNOVA OS development, hosting and testing.",
+        "Donate",
+    )
+
+
+def show_notification(shown):
+    import dbus
+    from dbus.mainloop.glib import DBusGMainLoop
+    from gi.repository import GLib
+
+    DBusGMainLoop(set_as_default=True)
+    try:
+        bus = dbus.SessionBus()
+        for _ in range(10):
+            if bus.name_has_owner(SERVICE):
+                break
+            time.sleep(2)
+        else:
+            return False
+
+        server = dbus.Interface(bus.get_object(SERVICE, OBJECT_PATH), SERVICE)
+        if "actions" not in server.GetCapabilities(timeout=5):
+            return False
+
+        loop = GLib.MainLoop()
+        notification = None
+        donate = False
+
+        def on_action(identifier, action):
+            nonlocal donate
+            if identifier == notification and action == "donate":
+                donate = True
+                loop.quit()
+
+        def on_closed(identifier, _reason):
+            if identifier == notification:
+                loop.quit()
+
+        source = {"bus_name": SERVICE, "dbus_interface": SERVICE, "path": OBJECT_PATH}
+        bus.add_signal_receiver(on_action, signal_name="ActionInvoked", **source)
+        bus.add_signal_receiver(on_closed, signal_name="NotificationClosed", **source)
+        title, description, action_label = notification_text()
+        notification = server.Notify(
+            "KERNOVA OS", 0, "kernova-logo", title, description,
+            ["donate", action_label], {"transient": True}, 30000, timeout=5,
+        )
+        if not notification:
+            return False
+    except dbus.DBusException:
+        return False
+
+    shown.touch()
+    GLib.timeout_add_seconds(90, loop.quit)
+    loop.run()
+    return donate
+
+
+def notify_once(directory):
+    import fcntl
+
+    shown = directory / "donation-notification-shown"
+    if shown.exists():
+        return
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (directory / "donation-notification.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        if not shown.exists() and show_notification(shown):
+            subprocess.Popen(["xdg-open", DONATION_URL], start_new_session=True)
+
+
+def main():
+    if os.geteuid() == 0 or "boot=live" in shlex.split(Path("/proc/cmdline").read_text()):
+        return
+    state_home = Path(os.environ.get("XDG_STATE_HOME", ""))
+    if not state_home.is_absolute():
+        state_home = Path.home() / ".local/state"
+    notify_once(state_home / "kernova")
+
+
+if __name__ == "__main__":
+    main()
