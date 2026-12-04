@@ -185,6 +185,8 @@ def expect_search(api, session, query):
 
 
 def submit_home_search(api, session, query):
+    api.expect_js(session, "document.readyState === 'complete' && typeof navigate === 'function'",
+                  "New Tab search handlers ready")
     api.run(session, f"""
         document.querySelector('#home-search').value = {json.dumps(query)};
         document.querySelector('#home-search-form').requestSubmit();
