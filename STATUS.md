@@ -1,5 +1,12 @@
 # KERNOVA OS development preview
 
+## KERNOVA OS 0.1.36 donation notification
+
+The signed desktop update replaces the KDE donation reminder in Plasma with a
+one-time **Support KERNOVA OS** notification for each account. **Donate** opens
+the official project website. Apply the update through Discover and sign in to
+Plasma again. [Release packages and screenshot](https://github.com/upnexlpd-blip/kernova-os/releases/tag/testing-v0.1.36) · [Package checksums](packages/releases/0.1.36.sha256)
+
 ## KERNOVA 0.1.35 installed-system update
 
 The signed Discover update includes the Cinnamon session, KERNOVA Appearance,

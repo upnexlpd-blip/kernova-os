@@ -27,6 +27,12 @@ sudo appstreamcli refresh-cache --force --source=os
 appstreamcli get com.kernova_os.KernovaBrowser
 ```
 
+## Apply the 0.1.36 donation notification update
+
+Open **Discover → Updates → Refresh**, then install the signed KERNOVA updates.
+Sign out and back in to Plasma. **Support KERNOVA OS** appears once for each
+account on an installed system. [Release packages and screenshot](https://github.com/upnexlpd-blip/kernova-os/releases/tag/testing-v0.1.36)
+
 ## Upgrade an installed system to 0.1.35
 
 Open **Discover → Updates → Refresh → Update All**. The signed desktop update
