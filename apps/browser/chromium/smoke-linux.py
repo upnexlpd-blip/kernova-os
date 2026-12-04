@@ -17,6 +17,8 @@ import pyatspi
 from websocket import create_connection
 
 CHAT_REQUESTS = []
+SLOW_NAV_STARTED = threading.Event()
+SLOW_NAV_RESUME = threading.Event()
 PAGE = b'''<!doctype html><title>KERNOVA source fixture</title>
 <main><p>Kernova fixture readable page text.</p>
 <form><input value="PRIVATE FORM TEXT"><textarea>PRIVATE TEXTAREA</textarea></form>
@@ -34,6 +36,11 @@ class Fixture(BaseHTTPRequestHandler):
                 return
             self.respond(b'{"models":[{"name":"qa-local:test"},{"name":"qa-cloud:latest"}]}',
                          "application/json")
+        elif self.path == "/slow":
+            SLOW_NAV_STARTED.set()
+            SLOW_NAV_RESUME.wait(timeout=30)
+            self.respond(b"<title>Slow page</title><main><p>Third fixture page.</p></main>",
+                         "text/html; charset=utf-8")
         else:
             self.respond(PAGE if self.path == "/" else
                          b"<title>Other page</title><main><p>Second fixture page.</p></main>",
@@ -177,6 +184,13 @@ def expect_search(api, session, query):
     assert not CHAT_REQUESTS
 
 
+def submit_home_search(api, session, query):
+    api.run(session, f"""
+        document.querySelector('#home-search').value = {json.dumps(query)};
+        document.querySelector('#home-search-form').requestSubmit();
+    """)
+
+
 def check_tab_open(api, opener, session, site, selector, path, *, button="left",
                    modifiers=0, background=False, expect_opener=False):
     position = api.expect_js(session, f"""(() => {{
@@ -236,11 +250,24 @@ def smoke(browser, profile, site):
     assert not CHAT_REQUESTS
     print("PASS native New Tab, photograph decoding and motion pause", flush=True)
 
-    browser_api.run(home_session, """
-        document.querySelector('#home-search').value = 'kernova new tab test';
-        document.querySelector('#home-search-form').requestSubmit();
-    """)
+    submit_home_search(browser_api, home_session, "kernova new tab test")
     expect_search(browser_api, home_session, "kernova new tab test")
+    for query in ("site:example.com", "define:kernel"):
+        browser_api.call("Page.navigate", {"url": "chrome://kernova-new-tab/"}, home_session)
+        browser_api.expect_js(home_session, "!!document.querySelector('#home-search')", "New Tab search")
+        submit_home_search(browser_api, home_session, query)
+        expect_search(browser_api, home_session, query)
+
+    browser_api.call("Page.navigate", {"url": "chrome://kernova-new-tab/"}, home_session)
+    browser_api.expect_js(home_session, "!!document.querySelector('#home-search')", "New Tab search")
+    submit_home_search(browser_api, home_session, "javascript:void(document.title='Unsafe scheme ran')")
+    submit_home_search(browser_api, home_session, "file:///etc/passwd")
+    assert browser_api.run(home_session, "new Promise(resolve => setTimeout(() => resolve("
+                           "location.protocol === 'chrome:' && location.hostname === 'kernova-new-tab' "
+                           "&& document.title !== 'Unsafe scheme ran'), 150))")
+    submit_home_search(browser_api, home_session, site.removeprefix("http://").replace("127.0.0.1", "localhost"))
+    browser_api.expect_js(home_session, "location.hostname === 'localhost' && !!document.querySelector('main > p')",
+                          "New Tab localhost and port address")
     subprocess.run(["xdotool", "key", "--clearmodifiers", "ctrl+l"], check=True)
     subprocess.run(["xdotool", "type", "--clearmodifiers", "kernova address bar test"], check=True)
     subprocess.run(["xdotool", "key", "Return"], check=True)
@@ -288,6 +315,29 @@ def smoke(browser, profile, site):
     browser_api.expect_js(panel_session,
                           "document.querySelector('#context-url').textContent === 'Other page'",
                           "capture follows the active tab")
+
+    # Start a navigation before the panel begins observing this tab.
+    browser_api.call("Target.activateTarget", {"targetId": home["targetId"]})
+    try:
+        browser_api.run(other_session, "setTimeout(() => location.assign('/slow'), 0)")
+        assert SLOW_NAV_STARTED.wait(timeout=10), "background navigation did not start"
+        browser_api.call("Target.activateTarget", other)
+        browser_api.expect_js(panel_session,
+                              "document.querySelector('#capture-page').disabled && "
+                              "document.querySelector('#page-context').hidden",
+                              "capture disabled while background-started navigation is pending")
+        browser_api.run(panel_session, "chrome.send('kernovaCapture', [])")
+    finally:
+        SLOW_NAV_RESUME.set()
+    browser_api.expect_js(other_session, "document.title === 'Slow page'", "pending navigation committed")
+    browser_api.expect_js(panel_session,
+                          "!document.querySelector('#capture-page').disabled && "
+                          "document.querySelector('#page-context').hidden",
+                          "capture enabled without restoring the previous page attachment")
+    browser_api.click(panel_session, "#capture-page")
+    browser_api.expect_js(panel_session,
+                          "document.querySelector('#context-url').textContent === 'Slow page'",
+                          "capture follows the committed page")
     browser_api.call("Target.closeTarget", other)
     browser_api.expect_js(panel_session, "document.querySelector('#page-context').hidden",
                           "closing the attached tab clears the attachment")

@@ -273,6 +273,7 @@ class NewTabHandler : public content::WebUIMessageHandler {
       return;
     }
     const GURL explicit_url(text);
+    bool search_operator = false;
     if (explicit_url.has_scheme()) {
       if (IsWebUrl(explicit_url)) {
         Open(web_ui()->GetWebContents(), explicit_url, WindowOpenDisposition::kCurrentTab);
@@ -286,11 +287,21 @@ class NewTabHandler : public content::WebUIMessageHandler {
           !port.empty() && port.size() <= 5 && std::ranges::all_of(port, [](char c) {
             return base::IsAsciiDigit(c);
           });
-      if (!address_with_port) {
+      // Search operators resemble non-HTTP schemes to GURL. Only these
+      // known operators may fall through to search.
+      constexpr std::string_view kSearchOperators[] = {
+          "after", "before", "cache", "define", "filetype", "intext",
+          "intitle", "inurl", "related", "site", "source"};
+      search_operator = std::ranges::any_of(
+          kSearchOperators, [&explicit_url](std::string_view name) {
+            return explicit_url.scheme() == name;
+          });
+      if (!address_with_port && !search_operator) {
         return;
       }
     }
-    if (text.find_first_of(" \t\n\r") == std::string::npos) {
+    if (!search_operator &&
+        text.find_first_of(" \t\n\r") == std::string::npos) {
       const GURL inferred = url_formatter::FixupURL(text, "");
       if (IsWebUrl(inferred) &&
           (inferred.host().find('.') != std::string::npos ||
@@ -529,6 +540,7 @@ class PanelHandler : public content::WebUIMessageHandler,
     return web_contents() && IsWebUrl(web_contents()->GetLastCommittedURL()) &&
            web_contents()->GetPrimaryMainFrame()->IsRenderFrameLive() &&
            !web_contents()->GetPrimaryMainFrame()->IsErrorDocument() &&
+           !web_contents()->HasUncommittedNavigationInPrimaryMainFrame() &&
            !navigating_;
   }
 
@@ -561,9 +573,15 @@ class PanelHandler : public content::WebUIMessageHandler,
   void DidFinishNavigation(content::NavigationHandle* navigation) override {
     if (navigation->IsInPrimaryMainFrame()) {
       navigating_ = false;
+      // The navigation may have started before this tab was observed.
+      if (navigation->HasCommitted()) {
+        ResetAttachment();
+      }
       EmitActive();
     }
   }
+
+  void DidStopLoading() override { EmitActive(); }
 
   void WebContentsDestroyed() override {
     Observe(nullptr);

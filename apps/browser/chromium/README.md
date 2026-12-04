@@ -6,7 +6,7 @@ The native address bar and New Tab search use Chromium's selected engine. The Ol
 
 ## Linux preview 158.0.8127.107
 
-The [current Weather release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-6) provides three Debian 13 amd64 packages and their SHA-256 manifest. Download the three matching packages and install them together with `sudo apt install ./kernova-chromium*158.0.8127.107-6_amd64.deb`. The direct preview uses the `kernova-chromium` launcher and its own profile.
+The [current Linux release](https://github.com/upnexlpd-blip/kernova-os/releases/tag/kernova-chromium-158.0.8127.107-7) provides three Debian 13 amd64 packages and their SHA-256 manifest. Download the three matching packages and install them together with `sudo apt install ./kernova-chromium*158.0.8127.107-7_amd64.deb`. The direct preview uses the `kernova-chromium` launcher and its own profile.
 
 On 3 December 2026, the three packages for the earlier Debian revision `-1` were installed in a Debian 13.8 amd64 QEMU/WHPX guest. Chromium reported Seccomp-BPF enabled. A pointer click on the live Ferox banner at RSPS List opened its Discord invite in a foreground tab in the original window. The original tab remained open. Native regression checks covered background and foreground tabs, request method and body, referrer, opener, history, focus, resizing, downloaded file contents, denied devices and shutdown persistence. Canceling a close retained the unsaved text and tabs. The sidebar closed and reopened without ending the browser.
 
@@ -46,7 +46,7 @@ Open-Meteo receives the city search and selected coordinates through two fixed H
 
 ![Weather, Date and Clock in a horizontal dock below the address bar](../../../docs/evidence/chromium-linux-158.0.8127.107-6/widgets-under-address.png)
 
-Release 158.0.8127.107-6 is packaged by setting `KERNOVA_PACKAGE_REVISION=6` when invoking `package-linux.sh`. The signed Discover repository uses the split packages built from that package.
+Release 158.0.8127.107-7 is packaged by setting `KERNOVA_PACKAGE_REVISION=7` when invoking `package-linux.sh`. The signed Discover repository uses the split packages built from that package.
 
 ## Build in a dedicated Linux guest
 

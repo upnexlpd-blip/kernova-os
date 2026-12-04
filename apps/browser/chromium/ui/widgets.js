@@ -17,6 +17,7 @@ const locationKey = 'kernova-widget-weather-city';
 const weatherKey = 'kernova-widget-weather-cache';
 const refreshTime = 15 * 60 * 1000;
 const weatherSchema = 2;
+const weatherCacheLimit = 12;
 
 function setIcon(container, name) {
   container.querySelector('use').setAttribute('href', '#icon-' + name);
@@ -287,15 +288,27 @@ function weatherStatus(widget, value, detail) {
   widget.detail.removeAttribute('title');
   widget.metrics.hidden = true;
 }
+
+function cachedForecasts() {
+  const saved = loadWidgetData(weatherKey);
+  // Earlier versions stored a single forecast. Keep it until a new reading
+  // can migrate the cache without losing the last available temperature.
+  const readings = Array.isArray(saved) ? saved : [saved];
+  return readings.filter((sample) => typeof sample?.location === 'string' &&
+    Number.isFinite(sample.temperature) && Number.isFinite(sample.updated)).slice(0, weatherCacheLimit);
+}
+
 let weatherRequest;
+let weatherTimer;
 async function refreshWeatherWidget() {
+  clearTimeout(weatherTimer);
   const weather = widgets.get('weather');
   const city = loadWidgetData(locationKey);
   const location = validCity(city) ? city.latitude + ',' + city.longitude : '';
-  if (weather.card.hidden || !location) {
+  if (document.hidden || weather.card.hidden || !location) {
     weatherRequest?.controller.abort();
     weatherRequest = null;
-    weatherStatus(weather, 'Choose a city', 'Set a location in Customize');
+    if (!location) weatherStatus(weather, 'Choose a city', 'Set a location in Customize');
     return;
   }
 
@@ -304,21 +317,26 @@ async function refreshWeatherWidget() {
     weatherRequest = null;
   }
 
-  const cache = loadWidgetData(weatherKey);
-  const sameCity = cache?.location === location && Number.isFinite(cache.temperature) &&
-    Number.isFinite(cache.updated);
-  const fresh = sameCity && cache.schema === weatherSchema && Date.now() - cache.updated < refreshTime;
-  if (sameCity) displayWeather(weather, city, cache, !fresh);
+  const cache = cachedForecasts().find((sample) => sample.location === location);
+  const age = cache ? Date.now() - cache.updated : Infinity;
+  const fresh = cache?.schema === weatherSchema && age >= 0 && age < refreshTime;
+  if (cache) displayWeather(weather, city, cache, !fresh);
   else {
     weatherStatus(weather, 'Loading…', city.label);
   }
-  if (fresh || weatherRequest) return;
+  if (fresh) {
+    weatherRequest?.controller.abort();
+    weatherRequest = null;
+    weatherTimer = setTimeout(refreshWeatherWidget, refreshTime - age);
+    return;
+  }
+  if (weatherRequest) return;
   const request = { location, controller: new AbortController() };
   weatherRequest = request;
   try {
     const forecast = await weatherJson('kernovaWidgetForecast',
       [city.latitude, city.longitude], request.controller.signal);
-    if (request.controller.signal.aborted) return;
+    if (request.controller.signal.aborted || document.hidden) return;
     if (!Number.isFinite(forecast.current?.temperature_2m)) throw new Error('Missing temperature');
     const isDay = forecast.current.is_day;
     const sample = {
@@ -331,14 +349,18 @@ async function refreshWeatherWidget() {
       low: forecast.daily?.temperature_2m_min?.[0],
       precipitation: forecast.daily?.precipitation_probability_max?.[0],
     };
-    localStorage.setItem(weatherKey, JSON.stringify(sample));
+    const others = cachedForecasts().filter((reading) => reading.location !== location);
+    localStorage.setItem(weatherKey, JSON.stringify([sample, ...others.slice(0, weatherCacheLimit - 1)]));
     displayWeather(weather, city, sample, false);
   } catch {
-    if (!request.controller.signal.aborted && !sameCity) {
+    if (!request.controller.signal.aborted && !document.hidden && !cache) {
       weatherStatus(weather, 'Unavailable', city.label);
     }
   } finally {
-    if (weatherRequest === request) weatherRequest = null;
+    if (weatherRequest === request) {
+      weatherRequest = null;
+      if (!document.hidden) weatherTimer = setTimeout(refreshWeatherWidget, refreshTime);
+    }
   }
 }
 
@@ -349,15 +371,10 @@ window.addEventListener('storage', (event) => {
   }
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    updateWidgetTime();
-    refreshWeatherWidget();
-  }
+  if (!document.hidden) updateWidgetTime();
+  refreshWeatherWidget();
 });
 setInterval(updateWidgetTime, 1000);
-setInterval(() => {
-  if (!document.hidden) refreshWeatherWidget();
-}, refreshTime);
 restoreWidgetVisibility();
 updateWidgetTime();
 refreshWeatherWidget();

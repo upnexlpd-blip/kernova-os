@@ -1,3 +1,11 @@
+kernova-chromium (158.0.8127.107-7) trixie; urgency=medium
+
+  * Submit search operators from the new tab as ordinary searches.
+  * Block page capture while navigation is pending and clear the previous attachment on commit.
+  * Refresh weather from the forecast timestamp and retain offline forecasts by city.
+
+ -- KERNOVA OS contributors <maintainers@kernova.invalid>  Fri, 04 Dec 2026 18:54:07 +0100
+
 kernova-chromium (158.0.8127.107-6) trixie; urgency=medium
 
   * Add a browser dock for clock, date and weather with adjustable placement.
